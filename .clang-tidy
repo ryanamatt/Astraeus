@@ -1,0 +1,18 @@
+Checks: >
+  bugprone-*,
+  clang-analyzer-*,
+  modernize-*,
+  performance-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -readability-redundant-access-specifiers,
+  -bugprone-empty-catch
+CheckOptions:
+  - key: readability-braces-around-statements.ShortStatementLines
+    value: 1
+  - key: bugprone-easily-swappable-parameters.IgnoredParameterNames
+    value: "a;b;x;y;px;py;dxPixels;dyPixels"
+WarningsAsErrors: ''
+HeaderFilterRegex: 'src/.*'

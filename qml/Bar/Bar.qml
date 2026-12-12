@@ -1,0 +1,46 @@
+// qml/Bar.qml
+
+import Astraeus
+import QtQuick
+import QtQuick.Layouts
+
+Window {
+    id: root
+
+    required property var modelData
+
+    // Hidden until the layer-shell role is assigned, because the role
+    // cannot be changed once the window has been shown.
+    visible: false
+    color: Theme.background
+    width: modelData.width
+    height: Theme.barHeight
+    title: "astraeus-bar"
+
+    Component.onCompleted: {
+        LayerShell.configureTopBar(root, modelData.name, Theme.barHeight);
+        root.visible = true;
+    }
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: Theme.barPadding
+        anchors.rightMargin: Theme.barPadding
+
+        Text {
+            text: "Astraeus"
+            color: Theme.accent
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            font.weight: Font.Bold
+        }
+
+        Item {
+            Layout.fillWidth: true
+        }
+    }
+
+    Clock {
+        anchors.centerIn: parent
+    }
+}
