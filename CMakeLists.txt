@@ -17,14 +17,38 @@ find_package(LayerShellQt REQUIRED)
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
+# Version header generated from git (see cmake/GenerateVersionHeader.cmake)
+set(ASTRA_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+set(ASTRA_VERSION_HEADER "${ASTRA_GENERATED_DIR}/Version.hpp")
+set(ASTRA_VERSION_ARGS
+    -DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}
+    -DOUTPUT_FILE=${ASTRA_VERSION_HEADER}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/GenerateVersionHeader.cmake
+)
+
+# Generate once at configure time so the header exists for IDEs and clangd.
+file(MAKE_DIRECTORY ${ASTRA_GENERATED_DIR})
+execute_process(COMMAND ${CMAKE_COMMAND} ${ASTRA_VERSION_ARGS})
+
+# Regenerate on every build. The script only rewrites the file when it changed.
+add_custom_target(astra_version
+    COMMAND ${CMAKE_COMMAND} ${ASTRA_VERSION_ARGS}
+    BYPRODUCTS ${ASTRA_VERSION_HEADER}
+    COMMENT "Generating version header from git"
+    VERBATIM
+)
+
 set(PROJECT_SOURCES
     src/main.cpp
+    src/cli/Args.cpp
 )
 
 add_executable(astra ${PROJECT_SOURCES})
+add_dependencies(astra astra_version)
 target_include_directories(astra PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shell"
+    "${ASTRA_GENERATED_DIR}"
 )
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
