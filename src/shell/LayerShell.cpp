@@ -7,6 +7,8 @@
 #include <QScreen>
 #include <qguiapplication.h>
 
+#include "core/Log.hpp"
+
 namespace astra {
 
 namespace {
@@ -21,7 +23,10 @@ QScreen *findScreen(const QString &name) {
 } // namespace
 
 void LayerShell::configureTopBar(QWindow *window, const QString &screenName, int height) {
-    if (window == nullptr) { return; }
+    if (window == nullptr) {
+        qCWarning(log::lcLayerShell) << "configureTopBar called with a null window";
+        return;
+    }
 
     using Layer = LayerShellQt::Window;
 
@@ -29,7 +34,7 @@ void LayerShell::configureTopBar(QWindow *window, const QString &screenName, int
     if (screen != nullptr) {
         window->setScreen(screen);
     } else {
-        qWarning() << "LayerShell: no screen named" << screenName << "-falling back to the default";
+        qCWarning(log::lcLayerShell) << "no screen named" << screenName << "- falling back to the default";
     }
 
     auto *layer = Layer::get(window);
@@ -39,6 +44,10 @@ void LayerShell::configureTopBar(QWindow *window, const QString &screenName, int
     layer->setAnchors(Layer::Anchors(Layer::AnchorTop) | Layer::AnchorLeft | Layer::AnchorRight);
     layer->setExclusiveZone(height);
     layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
+
+    qCDebug(log::lcLayerShell) << "configured top bar on"
+                               << (screen != nullptr ? screenName : QStringLiteral("<default>"))
+                               << "with exclusive zone" << height;
 }
 
 } // namespace astra

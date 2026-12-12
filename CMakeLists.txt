@@ -41,6 +41,7 @@ add_custom_target(astra_version
 set(PROJECT_SOURCES
     src/main.cpp
     src/cli/Args.cpp
+    src/core/Log.cpp
 )
 
 add_executable(astra ${PROJECT_SOURCES})

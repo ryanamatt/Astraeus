@@ -10,11 +10,15 @@
 
 #include "Version.hpp"
 #include "cli/Args.hpp"
+#include "core/Log.hpp"
 
 namespace {
 
 int runShell(std::span<char *> args) {
-    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) { qputenv("QT_QPA_PLATFORM", "wayland"); }
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+        qCDebug(astra::log::lcApp) << "QT_QPA_PLATFORM not set, defaulting to wayland";
+        qputenv("QT_QPA_PLATFORM", "wayland");
+    }
 
     auto argc = static_cast<int>(args.size());
     char **argv = args.data();
@@ -23,11 +27,19 @@ int runShell(std::span<char *> args) {
 
     QQmlApplicationEngine engine;
     QObject::connect(
-        &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
+        &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+        [] {
+            qCCritical(astra::log::lcApp) << "Failed to create the root QML object, exiting";
+            QCoreApplication::exit(1);
+        },
         Qt::QueuedConnection);
+
+    qCInfo(astra::log::lcApp) << "Loading QML module Astraeus/Shell";
     engine.loadFromModule("Astraeus", "Shell");
 
-    return QGuiApplication::exec();
+    const int code = QGuiApplication::exec();
+    qCInfo(astra::log::lcApp) << "Event loop finished with exit code" << code;
+    return code;
 }
 
 } // namespace
@@ -43,7 +55,14 @@ int main(int argc, char *argv[]) {
     const astra::cli::Args args = astra::cli::parseArgs(arguments);
     if (args.early_exit) { return *args.early_exit; }
 
+    astra::log::init();
+    qCInfo(astra::log::lcApp) << "Astraeus" << ASTRA_VERSION << "starting, logging to" << astra::log::filePath();
+
+    int code = 0;
     switch (args.command) {
-        case astra::cli::Command::Run: return runShell({argv, static_cast<std::size_t>(argc)});
+        case astra::cli::Command::Run: code = runShell({argv, static_cast<std::size_t>(argc)}); break;
     }
+
+    astra::log::shutdown();
+    return code;
 }

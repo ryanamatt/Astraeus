@@ -14,6 +14,8 @@
 #include <qstringview.h>
 #include <qtenvironmentvariables.h>
 
+#include "core/Log.hpp"
+
 namespace astra {
 
 namespace {
@@ -48,14 +50,21 @@ QString Hyprland::socketPath(const QString &file) {
 
 void Hyprland::connectEvents() {
     if (!qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) {
-        qWarning() << "Hyprland: HYPRLAND_INSTANCE_SIGNATURE is not set, workspaces will be empty";
+        qCWarning(log::lcHyprland) << "HYPRLAND_INSTANCE_SIGNATURE is not set, workspaces will be empty";
         return;
     }
 
+    const QString path = socketPath(".socket2.sock");
+    connect(&m_events, &QLocalSocket::connected, this,
+            [path] { qCInfo(log::lcHyprland) << "connected to event socket" << path; });
+    connect(&m_events, &QLocalSocket::disconnected, this,
+            [] { qCWarning(log::lcHyprland) << "event socket disconnected, workspaces will stop updating"; });
     connect(&m_events, &QLocalSocket::readyRead, this, &Hyprland::handleEventData);
     connect(&m_events, &QLocalSocket::errorOccurred, this,
-            [this] { qWarning() << "Hyprland: event socket error:" << m_events.errorString(); });
-    m_events.connectToServer(socketPath(".socket2.sock"));
+            [this] { qCWarning(log::lcHyprland) << "event socket error:" << m_events.errorString(); });
+
+    qCDebug(log::lcHyprland) << "connecting to event socket" << path;
+    m_events.connectToServer(path);
 }
 
 void Hyprland::handleEventData() {
@@ -69,7 +78,10 @@ void Hyprland::handleEventData() {
         // Lines look like "EVENT>>Data"
         const qsizetype sep = line.indexOf(">>");
         const QByteArray name = sep == -1 ? line : line.left(sep);
-        if (relevantEvents().contains(name)) { scheduleRefresh(); }
+        if (relevantEvents().contains(name)) {
+            qCDebug(log::lcHyprland) << "event" << line;
+            scheduleRefresh();
+        }
     }
 }
 
@@ -78,21 +90,29 @@ void Hyprland::scheduleRefresh() {
 }
 
 void Hyprland::request(const QByteArray &command, const std::function<void(const QJsonDocument &)> &done) {
-    // Hyprland awnsers one request per connection and then closes it
+    // Hyprland answers one request per connection and then closes it
     auto *socket = new QLocalSocket(this);
     auto reply = std::make_shared<QByteArray>();
 
     connect(socket, &QLocalSocket::connected, socket, [socket, command] { socket->write(command); });
     connect(socket, &QLocalSocket::readyRead, socket, [socket, reply] { *reply += socket->readAll(); });
-    connect(socket, &QLocalSocket::disconnected, this, [socket, reply, done] {
+    connect(socket, &QLocalSocket::disconnected, this, [socket, reply, done, command] {
         *reply += socket->readAll();
-        done(QJsonDocument::fromJson(*reply));
+
+        QJsonParseError parseError;
+        const QJsonDocument doc = QJsonDocument::fromJson(*reply, &parseError);
+        if (parseError.error == QJsonParseError::NoError) {
+            done(doc);
+        } else {
+            // Do not call done(): an empty document would wipe the current state.
+            qCWarning(log::lcHyprland) << "request" << command << "returned invalid JSON:" << parseError.errorString();
+        }
         socket->deleteLater();
     });
     connect(socket, &QLocalSocket::errorOccurred, this, [socket, command](QLocalSocket::LocalSocketError error) {
         // Hyprland closes the connection after replying, which is expected.
         if (error == QLocalSocket::PeerClosedError) { return; }
-        qWarning() << "Hyprland: request" << command << "failed:" << socket->errorString();
+        qCWarning(log::lcHyprland) << "request" << command << "failed:" << socket->errorString();
         socket->deleteLater();
     });
 
@@ -100,6 +120,8 @@ void Hyprland::request(const QByteArray &command, const std::function<void(const
 }
 
 void Hyprland::refresh() {
+    qCDebug(log::lcHyprland) << "refreshing workspaces and monitors";
+
     request("j/workspaces", [this](const QJsonDocument &doc) {
         QVariantList list;
         for (const auto &value : doc.array()) {
@@ -123,6 +145,7 @@ void Hyprland::refresh() {
 
         if (list != m_workspaces) {
             m_workspaces = list;
+            qCDebug(log::lcHyprland) << "workspaces changed, count:" << m_workspaces.size();
             emit workspacesChanged();
         }
     });
@@ -136,6 +159,7 @@ void Hyprland::refresh() {
 
         if (active != m_active) {
             m_active = active;
+            qCDebug(log::lcHyprland) << "active workspaces changed:" << m_active;
             emit activeWorkspacesChanged();
         }
     });
