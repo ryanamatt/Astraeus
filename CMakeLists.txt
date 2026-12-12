@@ -12,7 +12,7 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick)
 find_package(LayerShellQt REQUIRED)
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
@@ -34,16 +34,20 @@ qt_add_qml_module(astra
     SOURCES
         src/shell/LayerShell.hpp
         src/shell/LayerShell.cpp
+        src/shell/Hyprland.hpp
+        src/shell/Hyprland.cpp
     QML_FILES
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
         qml/Bar/Clock.qml
+        qml/Bar/Workspaces.qml
 )
 
 target_link_libraries(astra PRIVATE
     Qt6::Core
     Qt6::Gui
+    Qt6::Network
     Qt6::Qml
     Qt6::Quick
     LayerShellQt::Interface

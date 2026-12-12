@@ -35,6 +35,11 @@ Window {
             font.weight: Font.Bold
         }
 
+        Workspaces {
+            monitorName: root.modelData.name
+            Layout.leftMargin: Theme.barPadding
+        }
+
         Item {
             Layout.fillWidth: true
         }
