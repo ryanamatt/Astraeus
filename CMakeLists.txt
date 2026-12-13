@@ -65,6 +65,7 @@ qt_add_qml_module(astra
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
+        qml/Bar/ActiveWindow.qml
         qml/Bar/Clock.qml
         qml/Bar/Workspaces.qml
 )

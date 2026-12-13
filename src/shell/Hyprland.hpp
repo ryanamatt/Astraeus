@@ -30,16 +30,21 @@ class Hyprland : public QObject {
     Q_PROPERTY(QVariantList workspaces READ workspaces NOTIFY workspacesChanged)
     // { "DP-1": 2, "HDMI-A-1": 5, ... } monitor name -> active workspace id.
     Q_PROPERTY(QVariantMap activeWorkspaces READ activeWorkspaces NOTIFY activeWorkspacesChanged)
+    // Title of the focused window, empty when nothing is focused.
+    Q_PROPERTY(QString activeWindowTitle READ activeWindowTitle NOTIFY activeWindowTitleChanged)
 
 public:
     explicit Hyprland(QObject *parent = nullptr);
 
     [[nodiscard]] QVariantList workspaces() const { return m_workspaces; }
     [[nodiscard]] QVariantMap activeWorkspaces() const { return m_active; }
+    [[nodiscard]] QString activeWindowTitle() const { return m_activeWindowTitle; }
+
 
 signals:
     void workspacesChanged();
     void activeWorkspacesChanged();
+    void activeWindowTitleChanged();
 
 private:
     static QString socketPath(const QString &file);
@@ -49,11 +54,17 @@ private:
     void refresh();
     void request(const QByteArray &command, const std::function<void(const QJsonDocument &)> &done);
 
+    void scheduleWindowRefresh();
+    void refreshActiveWindow();
+
     QLocalSocket m_events;
     QByteArray m_buffer;
     QTimer m_refreshTimer;
     QVariantList m_workspaces;
     QVariantMap m_active;
+
+    QTimer m_windowTimer;
+    QString m_activeWindowTitle;
 };
 
 } // namespace astra

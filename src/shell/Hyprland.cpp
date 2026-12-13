@@ -30,6 +30,14 @@ const QSet<QByteArray> &relevantEvents() {
     return events;
 }
 
+// Events that can change which window is focused or what its title is.
+const QSet<QByteArray> &windowEvents() {
+    static const QSet<QByteArray> events = {
+        "activewindow", "activewindowv2", "windowtitle", "windowtitlev2", "closewindow",
+    };
+    return events;
+}
+
 } // namespace
 
 Hyprland::Hyprland(QObject *parent) : QObject(parent) {
@@ -38,8 +46,13 @@ Hyprland::Hyprland(QObject *parent) : QObject(parent) {
     m_refreshTimer.setInterval(0);
     connect(&m_refreshTimer, &QTimer::timeout, this, &Hyprland::refresh);
 
+    m_windowTimer.setSingleShot(true);
+    m_windowTimer.setInterval(0);
+    connect(&m_windowTimer, &QTimer::timeout, this, &Hyprland::refreshActiveWindow);
+
     connectEvents();
     refresh();
+    refreshActiveWindow();
 }
 
 QString Hyprland::socketPath(const QString &file) {
@@ -81,6 +94,11 @@ void Hyprland::handleEventData() {
         if (relevantEvents().contains(name)) {
             qCDebug(log::lcHyprland) << "event" << line;
             scheduleRefresh();
+        }
+
+        if (windowEvents().contains(name)) {
+            qCDebug(log::lcHyprland) << "window event" << line;
+            scheduleWindowRefresh();
         }
     }
 }
@@ -161,6 +179,23 @@ void Hyprland::refresh() {
             m_active = active;
             qCDebug(log::lcHyprland) << "active workspaces changed:" << m_active;
             emit activeWorkspacesChanged();
+        }
+    });
+}
+
+void Hyprland::scheduleWindowRefresh() {
+    if (!m_windowTimer.isActive()) { m_windowTimer.start(); }
+}
+
+void Hyprland::refreshActiveWindow() {
+    // Hyprland replies with an empty object when no window is focused,
+    // which gives an empty title.
+    request("j/activewindow", [this](const QJsonDocument &doc) {
+        const QString title = doc.object()["title"].toString();
+        if (title != m_activeWindowTitle) {
+            m_activeWindowTitle = title;
+            qCDebug(log::lcHyprland) << "active window title changed:" << m_activeWindowTitle;
+            emit activeWindowTitleChanged();
         }
     });
 }
