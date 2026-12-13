@@ -6,7 +6,7 @@ import QtQuick
 BarWidget {
     id: root
 
-    property string fortmat: "ddd MMM d hh:mm"
+    property string format: "ddd MMM d hh:mm"
     property date now: new Date()
 
     BarText {
