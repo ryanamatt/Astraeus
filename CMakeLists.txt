@@ -83,10 +83,10 @@ qt_add_qml_module(astra
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
-        qml/Bar/Clock.qml
-        qml/Bar/Workspaces.qml
-        qml/Bar/Volume.qml
-        qml/Bar/VolumePopup.qml
+        qml/Bar/Clock/Clock.qml
+        qml/Bar/Volume/Volume.qml
+        qml/Bar/Volume/VolumePopup.qml
+        qml/Bar/Workspaces/Workspaces.qml
         qml/Components/BarSlider.qml
         qml/Components/BarWidget.qml
         qml/Components/BarText.qml

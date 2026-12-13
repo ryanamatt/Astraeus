@@ -1,4 +1,4 @@
-// qml/Bar/Workspaces.qml
+// qml/Bar/Workspaces/Workspaces.qml
 
 pragma ComponentBehavior: Bound
 

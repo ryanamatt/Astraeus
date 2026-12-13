@@ -1,4 +1,4 @@
-// qml/Bar/Volume.qml
+// qml/Bar/Volume/Volume.qml
 
 import Astraeus
 import QtQuick

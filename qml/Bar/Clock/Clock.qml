@@ -1,4 +1,4 @@
-// qml/Clock.qml
+// qml/Bar/Clock/Clock.qml
 
 import Astraeus
 import QtQuick

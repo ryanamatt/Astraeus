@@ -1,4 +1,4 @@
-// qml/Bar/VolumePopup.qml
+// qml/Bar/Volume/VolumePopup.qml
 
 import Astraeus
 import QtQuick
