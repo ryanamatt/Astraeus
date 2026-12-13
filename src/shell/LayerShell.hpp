@@ -24,6 +24,13 @@ public:
 
     // Move an already configured bar to "top" or "bottom". Safe to call while visible.
     Q_INVOKABLE static void setBarPosition(QWindow *window, const QString &position);
+
+    // Call once while the popup window is still hidden.
+    Q_INVOKABLE static void configurePopup(QWindow *window, const QString &screenName);
+
+    // Call before each show. `left` is the distance from the screen's left edge,
+    // `offset` the distance from the bar's edge (top or bottom).
+    Q_INVOKABLE static void placePopup(QWindow *window, const QString &position, int left, int offset);
 };
 
 } // namespace astra

@@ -52,6 +52,14 @@ Window {
     }
 
     Clock {
+        id: clock
         anchors.centerIn: parent
+    }
+
+    Volume {
+        anchors.left: clock.right
+        anchors.leftMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
     }
 }

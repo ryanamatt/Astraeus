@@ -4,6 +4,7 @@
 
 #include <LayerShellQt/Window>
 #include <QDebug>
+#include <QMargins>
 #include <QScreen>
 #include <qguiapplication.h>
 
@@ -63,6 +64,42 @@ void LayerShell::setBarPosition(QWindow *window, const QString &position) {
     }
     LayerShellQt::Window::get(window)->setAnchors(anchorsFor(position));
     qCDebug(log::lcLayerShell) << "moved bar to" << position;
+}
+
+void LayerShell::configurePopup(QWindow *window, const QString &screenName) {
+    if (window == nullptr) {
+        qCWarning(log::lcLayerShell) << "configurePopup called with a null window";
+        return;
+    }
+
+    using Layer = LayerShellQt::Window;
+
+    QScreen *screen = findScreen(screenName);
+    if (screen != nullptr) { window->setScreen(screen); }
+
+    auto *layer = Layer::get(window);
+    layer->setScreen(screen);
+    layer->setScope("astraeus-popup");
+    layer->setLayer(Layer::LayerOverlay);
+    // -1 ignores the bar's exclusive zone, so margins are measured from the screen edge.
+    layer->setExclusiveZone(-1);
+    layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
+}
+
+void LayerShell::placePopup(QWindow *window, const QString &position, int left, int offset) {
+    if (window == nullptr) {
+        qCWarning(log::lcLayerShell) << "placePopup called with a null window";
+        return;
+    }
+
+    using Layer = LayerShellQt::Window;
+
+    const bool bottom = position == QStringLiteral("bottom");
+    auto *layer = Layer::get(window);
+    layer->setAnchors(Layer::Anchors(bottom ? Layer::AnchorBottom : Layer::AnchorTop) | Layer::AnchorLeft);
+    // QMargins is (left, top, right, bottom)
+    layer->setMargins(bottom ? QMargins(left, 0, 0, offset) : QMargins(left, offset, 0, 0));
+    qCDebug(log::lcLayerShell) << "placed popup at" << position << "left" << left << "offset" << offset;
 }
 
 } // namespace astra

@@ -24,6 +24,7 @@ Q_LOGGING_CATEGORY(lcApp, "astra.app")
 Q_LOGGING_CATEGORY(lcConfig, "astra.config")
 Q_LOGGING_CATEGORY(lcHyprland, "astra.hyprland")
 Q_LOGGING_CATEGORY(lcLayerShell, "astra.layershell")
+Q_LOGGING_CATEGORY(lcAudio, "astra.audio")
 
 namespace {
 

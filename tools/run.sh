@@ -17,4 +17,4 @@ if [[ ! -x build/astra ]]; then
 fi
 
 echo "+ ./build/astra $*"
-exec ./build/astra "$@"
+exec env ASTRA_LOG_LEVEL=debug ./build/astra "$@"

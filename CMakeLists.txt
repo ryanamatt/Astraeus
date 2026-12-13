@@ -77,13 +77,17 @@ qt_add_qml_module(astra
         src/shell/LayerShell.cpp
         src/shell/Hyprland.hpp
         src/shell/Hyprland.cpp
+        src/shell/Audio.hpp
+        src/shell/Audio.cpp
     QML_FILES
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
-        qml/Bar/ActiveWindow.qml
         qml/Bar/Clock.qml
         qml/Bar/Workspaces.qml
+        qml/Bar/Volume.qml
+        qml/Bar/VolumePopup.qml
+        qml/Components/BarSlider.qml
         qml/Components/BarWidget.qml
         qml/Components/BarText.qml
 )

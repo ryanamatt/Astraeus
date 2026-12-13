@@ -14,6 +14,8 @@ QtObject {
     readonly property int widgetSpacing: 6
     readonly property int widgetRadius: 6
 
+    readonly property int popupGap: 4
+
     readonly property string fontFamily: "Noto Sans Mono"
     readonly property int fontSize: 14
 
