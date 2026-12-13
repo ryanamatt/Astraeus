@@ -20,11 +20,17 @@ QScreen *findScreen(const QString &name) {
     return nullptr;
 }
 
+LayerShellQt::Window::Anchors anchorsFor(const QString &position) {
+    using Layer = LayerShellQt::Window;
+    const Layer::Anchor edge = position == QStringLiteral("bottom") ? Layer::AnchorBottom : Layer::AnchorTop;
+    return Layer::Anchors(edge) | Layer::AnchorLeft | Layer::AnchorRight;
+}
+
 } // namespace
 
-void LayerShell::configureTopBar(QWindow *window, const QString &screenName, int height) {
+void LayerShell::configureBar(QWindow *window, const QString &screenName, int height, const QString &position) {
     if (window == nullptr) {
-        qCWarning(log::lcLayerShell) << "configureTopBar called with a null window";
+        qCWarning(log::lcLayerShell) << "configureBar called with a null window";
         return;
     }
 
@@ -41,13 +47,22 @@ void LayerShell::configureTopBar(QWindow *window, const QString &screenName, int
     layer->setScreen(screen);
     layer->setScope("astraeus-bar");
     layer->setLayer(Layer::LayerTop);
-    layer->setAnchors(Layer::Anchors(Layer::AnchorTop) | Layer::AnchorLeft | Layer::AnchorRight);
+    layer->setAnchors(anchorsFor(position));
     layer->setExclusiveZone(height);
     layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
 
-    qCDebug(log::lcLayerShell) << "configured top bar on"
+    qCDebug(log::lcLayerShell) << "configured" << position << "bar on"
                                << (screen != nullptr ? screenName : QStringLiteral("<default>"))
                                << "with exclusive zone" << height;
+}
+
+void LayerShell::setBarPosition(QWindow *window, const QString &position) {
+    if (window == nullptr) {
+        qCWarning(log::lcLayerShell) << "setBarPosition called with a null window";
+        return;
+    }
+    LayerShellQt::Window::get(window)->setAnchors(anchorsFor(position));
+    qCDebug(log::lcLayerShell) << "moved bar to" << position;
 }
 
 } // namespace astra

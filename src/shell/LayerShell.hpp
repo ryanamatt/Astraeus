@@ -18,9 +18,12 @@ class LayerShell : public QObject {
 public:
     explicit LayerShell(QObject *parent = nullptr) : QObject(parent) {}
 
-    // Anchor `window` to the top edge, spanning the full width, and reserve `height` pixels.
-    // Call this before the window is made visible.
-    Q_INVOKABLE static void configureTopBar(QWindow *window, const QString &screenName, int height);
+    // Call this once, before the window is made visible.
+    Q_INVOKABLE static void configureBar(QWindow *window, const QString &screenName, int height,
+                                         const QString &position);
+
+    // Move an already configured bar to "top" or "bottom". Safe to call while visible.
+    Q_INVOKABLE static void setBarPosition(QWindow *window, const QString &position);
 };
 
 } // namespace astra

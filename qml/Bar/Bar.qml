@@ -18,8 +18,16 @@ Window {
     title: "astraeus-bar"
 
     Component.onCompleted: {
-        LayerShell.configureTopBar(root, modelData.name, Theme.barHeight);
+        LayerShell.configureBar(root, modelData.name, Theme.barHeight, Config.barPosition);
         root.visible = true;
+    }
+
+    Connections {
+        function onBarPositionChanged() {
+            LayerShell.setBarPosition(root, Config.barPosition);
+        }
+
+        target: Config
     }
 
     RowLayout {

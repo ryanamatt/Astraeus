@@ -14,6 +14,20 @@ endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick)
 find_package(LayerShellQt REQUIRED)
+
+# toml++, Use a system install if there is one, otherwise fetch it at configure time.
+find_package(tomlplusplus 3.5.1 QUIET)
+if(NOT tomlplusplus_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(
+        tomlplusplus
+        GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
+        GIT_TAG        v3.5.1
+        GIT_SHALLOW    TRUE
+    )
+    FetchContent_MakeAvailable(tomlplusplus)
+endif()
+
 qt_standard_project_setup(REQUIRES 6.5)
 qt_policy(SET QTP0004 NEW)
 
@@ -57,6 +71,8 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(astra
     URI Astraeus
     SOURCES
+        src/shell/Config.hpp
+        src/shell/Config.cpp
         src/shell/LayerShell.hpp
         src/shell/LayerShell.cpp
         src/shell/Hyprland.hpp
@@ -77,5 +93,6 @@ target_link_libraries(astra PRIVATE
     Qt6::Qml
     Qt6::Quick
     LayerShellQt::Interface
+    tomlplusplus::tomlplusplus
 )
 
