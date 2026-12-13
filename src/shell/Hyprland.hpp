@@ -40,7 +40,6 @@ public:
     [[nodiscard]] QVariantMap activeWorkspaces() const { return m_active; }
     [[nodiscard]] QString activeWindowTitle() const { return m_activeWindowTitle; }
 
-
 signals:
     void workspacesChanged();
     void activeWorkspacesChanged();
