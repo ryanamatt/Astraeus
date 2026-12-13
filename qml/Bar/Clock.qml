@@ -3,16 +3,16 @@
 import Astraeus
 import QtQuick
 
-Text {
+BarWidget {
     id: root
 
+    property string fortmat: "ddd MMM d hh:mm"
     property date now: new Date()
 
-    color: Theme.foreground
-    font.family: Theme.fontFamily
-    font.pixelSize: Theme.fontSize
-    font.weight: Font.Medium
-    text: Qt.formatDateTime(now, "ddd MMM d hh:mm")
+    BarText {
+        text: Qt.formatDateTime(root.now, root.format)
+        font.weight: Font.Medium
+    }
 
     Timer {
         interval: 1000

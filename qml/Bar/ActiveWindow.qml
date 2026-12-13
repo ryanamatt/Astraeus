@@ -2,15 +2,17 @@
 
 import Astraeus
 import QtQuick
+import QtQuick.Layouts
 
 // Title of the focused Window. Ellides whenre there is not enough room.
-Text {
-    text: Hyprland.activeWindowTitle
-    visible: text !== ""
-    color: Theme.foreground
-    elide: Text.ElideRight
-    maximumLineCount: 1
-    font.family: Theme.fontFamily
-    font.pixelSize: Theme.fontSize
+BarWidget {
+    visible: Hyprland.activeWindowTitle !== ""
+
+    BarText {
+        Layout.fillWidth: true
+        text: Hyprland.activeWindowTitle
+        elide: Text.ElideRight
+        maximumLineCount: 1
+    }
 }
 

@@ -84,6 +84,8 @@ qt_add_qml_module(astra
         qml/Bar/ActiveWindow.qml
         qml/Bar/Clock.qml
         qml/Bar/Workspaces.qml
+        qml/Components/BarWidget.qml
+        qml/Components/BarText.qml
 )
 
 target_link_libraries(astra PRIVATE
