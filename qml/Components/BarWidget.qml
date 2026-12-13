@@ -27,7 +27,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + horizontalPadding * 2
     implicitHeight: row.implicitHeight + verticalPadding * 2
     radius: Theme.widgetRadius
-    color: interactive && hovered ? Theme.hover : "transparent"
+    color: interactive && hovered ? Theme.colors.hover : "transparent"
 
     RowLayout {
         id: row

@@ -12,7 +12,7 @@ Window {
     // Hidden until the layer-shell role is assigned, because the role
     // cannot be changed once the window has been shown.
     visible: false
-    color: Theme.background
+    color: Theme.colors.background
     width: modelData.width
     height: Theme.barHeight
     title: "astraeus-bar"
@@ -37,7 +37,7 @@ Window {
 
         BarText {
             text: "Astraeus"
-            color: Theme.accent
+            color: Theme.colors.accent
             font.weight: Font.Bold
         }
 

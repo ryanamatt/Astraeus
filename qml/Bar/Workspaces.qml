@@ -25,7 +25,7 @@ BarWidget {
             readonly property bool active: modelData.id === root.activeId
 
             text: modelData.id
-            color: active ? Theme.accent : Theme.muted
+            color: active ? Theme.colors.accent : Theme.colors.muted
             font.weight: active ? Font.Bold : Font.Normal
         }
     }

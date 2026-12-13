@@ -5,7 +5,7 @@ import QtQuick
 
 // Text with the bar's default look.
 Text {
-    color: Theme.foreground
+    color: Theme.colors.foreground
     font.family: Theme.fontFamily
     font.pixelSize: Theme.fontSize
     verticalAlignment: Text.AlignVCenter
