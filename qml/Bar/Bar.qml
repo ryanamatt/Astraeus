@@ -46,11 +46,6 @@ Window {
             Layout.leftMargin: Theme.barPadding
         }
 
-        ActiveWindow {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.barPadding
-        }
-
         Item {
             Layout.fillWidth: true
         }
