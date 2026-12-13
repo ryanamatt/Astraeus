@@ -96,7 +96,6 @@ generation is kept as `astraeus.log.1`.
 | `NO_COLOR`         | Disables colored output on the terminal                      |
 
 If something is not working, run with `ASTRA_LOG_LEVEL=debug` first.
-```
 
 ## Contributing
 
