@@ -8,10 +8,14 @@
 
 namespace astra::cli {
 
-enum class Command : std::uint8_t { Run };
+enum class Command : std::uint8_t { Run, Config };
+
+enum class ConfigCommand : std::uint8_t { None, Open, Validate };
 
 struct Args {
     Command command = Command::Run;
+
+    ConfigCommand configCommand = ConfigCommand::None;
 
     std::optional<int> early_exit;
 };

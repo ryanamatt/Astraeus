@@ -21,14 +21,15 @@ constexpr auto kDefaultConfig = R"(# Astraeus configuration. Changes are applied
 [bar]
 # "top" or "bottom"
 position = "top"
-# Date/Time format, e.g. "ddd MMM d hh:mm
+# Date/Time format, e.g. "ddd MMM d hh:mm"
 timeFormat = "ddd MMM d hh:mm"
 )";
 
 // Reads table[section][key] as a string into `out`.
-// A missing key leaves `out` untouched (so it keeps its default). A key of the wrong type warns
-// and also leaves `out` untouched. Returns true only if a string was read.
-bool readStr(const toml::table &table, std::string_view section, std::string_view key, QString &out) {
+// A missing key leaves `out` untouched (so it keeps its default). A key of the wrong type adds a
+// warning and also leaves `out` untouched. Returns true only if a string was read.
+bool readStr(const toml::table &table, std::string_view section, std::string_view key, QString &out,
+             QStringList &warnings) {
     const auto node = table[section][key];
 
     if (const auto value = node.value<std::string>()) {
@@ -37,29 +38,28 @@ bool readStr(const toml::table &table, std::string_view section, std::string_vie
     }
 
     if (node) {
-        qCWarning(log::lcConfig) << QString::fromUtf8(section.data(), static_cast<qsizetype>(section.size())) +
-                                        QLatin1Char('.') +
-                                        QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size()))
-                                 << "must be a string - using default";
+        warnings << QString::fromUtf8(section.data(), static_cast<qsizetype>(section.size())) + QLatin1Char('.') +
+                        QString::fromUtf8(key.data(), static_cast<qsizetype>(key.size())) +
+                        QStringLiteral(" must be a string, using default");
     }
     return false;
 }
 
-void readBarConfigs(const toml::table &table, Config::BarConfig &bar) {
+void readBarConfigs(const toml::table &table, Config::BarConfig &bar, QStringList &warnings) {
     const Config::BarConfig defaults;
 
-    if (readStr(table, "bar", "position", bar.position)) {
+    if (readStr(table, "bar", "position", bar.position, warnings)) {
         bar.position = bar.position.trimmed().toLower();
 
         if (bar.position != "top" && bar.position != "bottom") {
-            qCWarning(log::lcConfig) << R"(bar.position must be "top" or "bottom", got)" << bar.position
-                                     << R"(- using "top")";
+            warnings << QStringLiteral(R"(bar.position must be "top" or "bottom", got "%1", using "top")")
+                            .arg(bar.position);
             bar.position = defaults.position;
         }
     }
 
-    if (readStr(table, "bar", "timeFormat", bar.timeFormat) && bar.timeFormat.trimmed().isEmpty()) {
-        qCWarning(log::lcConfig) << "bar.timeFormat must not be empty - using default";
+    if (readStr(table, "bar", "timeFormat", bar.timeFormat, warnings) && bar.timeFormat.trimmed().isEmpty()) {
+        warnings << QStringLiteral("bar.timeFormat must not be empty, using default");
         bar.timeFormat = defaults.timeFormat;
     }
 }
@@ -78,6 +78,29 @@ Config::Config(QObject *parent) : QObject(parent), m_path(configPath()) {
     ensureDefaultFile();
     watchPaths();
     reload();
+}
+
+Config::LoadResult Config::load(const QString &path) {
+    LoadResult result;
+
+    if (!QFile::exists(path)) {
+        result.status = LoadStatus::Missing;
+        return result;
+    }
+
+    try {
+        const toml::table table = toml::parse_file(path.toStdString());
+        readBarConfigs(table, result.bar, result.warnings);
+    } catch (const toml::parse_error &error) {
+        result.status = LoadStatus::ParseError;
+        result.error = QStringLiteral("line %1, column %2: %3")
+                           .arg(error.source().begin.line)
+                           .arg(error.source().begin.column)
+                           .arg(QString::fromUtf8(error.description().data(),
+                                                  static_cast<qsizetype>(error.description().size())));
+    }
+
+    return result;
 }
 
 QString Config::configPath() {
@@ -118,27 +141,20 @@ void Config::watchPaths() {
 void Config::reload() {
     watchPaths();
 
-    BarConfig bar;
+    const LoadResult result = load(m_path);
 
-    if (QFile::exists(m_path)) {
-        try {
-            const toml::table table = toml::parse_file(m_path.toStdString());
+    for (const QString &warning : result.warnings) { qCWarning(log::lcConfig) << warning; }
 
-            readBarConfigs(table, bar);
-
-        } catch (const toml::parse_error &error) {
+    switch (result.status) {
+        case LoadStatus::ParseError:
             // Keep the current values rather than snapping back to defaults on a typo.
-            qCWarning(log::lcConfig) << "failed to parse" << m_path << "at line" << error.source().begin.line
-                                     << "column" << error.source().begin.column << ":"
-                                     << QString::fromUtf8(error.description().data(),
-                                                          static_cast<qsizetype>(error.description().size()));
+            qCWarning(log::lcConfig) << "failed to parse" << m_path << "at" << result.error;
             return;
-        }
-    } else {
-        qCInfo(log::lcConfig) << "no config file at" << m_path << "- using defaults";
+        case LoadStatus::Missing: qCInfo(log::lcConfig) << "no config file at" << m_path << "- using defaults"; break;
+        case LoadStatus::Ok: break;
     }
 
-    applyBar(bar);
+    applyBar(result.bar);
 }
 
 // Swaps in the new values and emits a signal only for the fields that actually changed.

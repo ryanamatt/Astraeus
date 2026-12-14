@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QString>
@@ -30,6 +31,19 @@ public:
         QString timeFormat = QStringLiteral("ddd MMM d hh:mm");
     };
 
+    enum class LoadStatus : std::uint8_t { Ok, Missing, ParseError };
+
+    struct LoadResult {
+        LoadStatus status = LoadStatus::Ok;
+        BarConfig bar;         // Values read from the file, defaults for anything missing or rejected.
+        QStringList warnings;  // Values that were rejected and replaced by defaults.
+        QString error;         // Set only when status is ParseError.
+    };
+
+    // Reads and validats the file at `path` without toching any Config instance and without logging.
+    [[nodiscard]] static LoadResult load(const QString &path);
+
+    [[nodiscard]] static QString configPath();
     [[nodiscard]] QString path() const { return m_path; }
 
     // Bar Configs
@@ -41,7 +55,6 @@ signals:
     void barTimeFormatChanged();
 
 private:
-    static QString configPath();
     void ensureDefaultFile() const;
     void watchPaths();
     void reload();

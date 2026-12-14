@@ -11,6 +11,7 @@ namespace astra::log {
 // Logging categories. Use them with qCDebug / qCInfo / qCWarning / qCCritical, e.g.
 //   qCWarning(log::lcHyprland) << "something happened";
 Q_DECLARE_LOGGING_CATEGORY(lcApp)
+Q_DECLARE_LOGGING_CATEGORY(lcCli)
 Q_DECLARE_LOGGING_CATEGORY(lcConfig)
 Q_DECLARE_LOGGING_CATEGORY(lcHyprland)
 Q_DECLARE_LOGGING_CATEGORY(lcLayerShell)

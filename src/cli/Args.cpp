@@ -63,16 +63,26 @@ Args parseArgs(const QStringList &arguments) {
         return args;
     }
 
-    if (positionals.size() > 1) {
-        printErr("Too many arguments: " + positionals.mid(1).join(' '));
-        printErr("Try --help for usage.");
-        args.early_exit = 1;
-        return args;
-    }
-
     const QString &name = positionals.first();
     if (name == "run") {
         args.command = Command::Run;
+    } else if (name == "config") {
+        args.command = Command::Config;
+        if (positionals.size() <= 1) {
+            printErr("Config requires a Config Command (open, validate)");
+            args.early_exit = 1;
+            return args;
+        }
+        const QString &configName = positionals.at(1);
+        if (configName == "open") {
+            args.configCommand = ConfigCommand::Open;
+        } else if (configName == "validate") {
+            args.configCommand = ConfigCommand::Validate;
+        } else {
+            printErr("Not a Config Command (open, validate)");
+            args.early_exit = 1;
+            return args;
+        }
     } else {
         printErr("Unknown command: " + name);
         printErr("Try --help for usage.");

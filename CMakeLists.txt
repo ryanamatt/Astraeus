@@ -55,6 +55,7 @@ add_custom_target(astra_version
 set(PROJECT_SOURCES
     src/main.cpp
     src/cli/Args.cpp
+    src/cli/ConfigCommand.cpp
     src/core/Log.cpp
 )
 
