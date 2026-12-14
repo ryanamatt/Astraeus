@@ -19,15 +19,26 @@ class Config : public QObject {
 
     // "top" or "bottom"
     Q_PROPERTY(QString barPosition READ barPosition NOTIFY barPositionChanged)
+    // A Qt date/time format string, e.g. "ddd MMM d hh:mm"
+    Q_PROPERTY(QString barTimeFormat READ barTimeFormat NOTIFY barTimeFormatChanged)
 
 public:
     explicit Config(QObject *parent = nullptr);
 
-    [[nodiscard]] QString barPosition() const { return m_barPosition; }
+    struct BarConfig {
+        QString position = QStringLiteral("top");
+        QString timeFormat = QStringLiteral("ddd MMM d hh:mm");
+    };
+
     [[nodiscard]] QString path() const { return m_path; }
+
+    // Bar Configs
+    [[nodiscard]] QString barPosition() const { return m_bar.position; }
+    [[nodiscard]] QString barTimeFormat() const { return m_bar.timeFormat; }
 
 signals:
     void barPositionChanged();
+    void barTimeFormatChanged();
 
 private:
     static QString configPath();
@@ -35,11 +46,13 @@ private:
     void watchPaths();
     void reload();
 
+    void applyBar(const BarConfig &next);
+
     QString m_path;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
 
-    QString m_barPosition = QStringLiteral("top");
+    BarConfig m_bar;
 };
 
 } // namespace astra

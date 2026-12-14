@@ -10,7 +10,7 @@ BarWidget {
     property date now: new Date()
 
     Text {
-        text: Qt.formatDateTime(root.now, root.format)
+        text: Qt.formatDateTime(root.now, Config.barTimeFormat)
         color: Theme.colors.foreground
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSize
