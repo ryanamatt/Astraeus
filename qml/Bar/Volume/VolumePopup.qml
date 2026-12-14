@@ -2,6 +2,7 @@
 
 import Astraeus
 import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Layouts
 
 // Layer-shell window that looks like it slides out of the bar.
@@ -75,11 +76,12 @@ Window {
                 anchors.rightMargin: Theme.barPadding
                 spacing: Theme.widgetSpacing * 2
 
-                BarText {
-                    text: root.icon
+                IconImage {
+                    name: root.icon
+                    sourceSize: Qt.size(16, 16)
                     color: Audio.muted ? Theme.colors.muted : Theme.colors.foreground
-                    horizontalAlignment: Text.AlignHCenter
                     Layout.preferredWidth: 20
+                    Layout.preferredHeight: 20
 
                     MouseArea {
                         anchors.fill: parent

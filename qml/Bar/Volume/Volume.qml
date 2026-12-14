@@ -2,6 +2,7 @@
 
 import Astraeus
 import QtQuick
+import QtQuick.Controls.impl
 
 // Volume icon. Hover opens the popup, click toggles mute, scroll changes the volume.
 BarWidget {
@@ -10,15 +11,14 @@ BarWidget {
     /// Hyprland monitor name, e.g. "DP-1". Matches QScreen.name.
     required property string monitorName
 
-    // These glyphs need a Nerd Font (Font Awesome range). Swap them if you see boxes.
     readonly property string icon: {
         if (!Audio.available || Audio.muted || Audio.volume <= 0)
-            return "\uf6a9";
+            return "audio-volume-muted";
         if (Audio.volume < 0.34)
-            return "\uf026";
+            return "audio-volume-low";
         if (Audio.volume < 0.67)
-            return "\uf027";
-        return "\uf028";
+            return "audio-volume-medium";
+        return "audio-volume-high";
     }
     readonly property bool keepOpen: hovered || popup.hovered
 
@@ -51,8 +51,9 @@ BarWidget {
     onClicked: Audio.toggleMute()
     onScrolled: wheel => Audio.setVolume(Audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
 
-    BarText {
-        text: root.icon
+    IconImage {
+        name: root.icon
+        sourceSize: Qt.size(16, 16)
         color: Audio.muted ? Theme.colors.muted : Theme.colors.foreground
     }
 

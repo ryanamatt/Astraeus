@@ -3,6 +3,7 @@
 #include <LayerShellQt/Shell>
 #include <QCommandLineParser>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <qcoreapplication.h>
 #include <qguiapplication.h>
@@ -24,6 +25,8 @@ int runShell(std::span<char *> args) {
     char **argv = args.data();
 
     QGuiApplication app(argc, argv);
+
+    QIcon::setThemeName("breeze");
 
     QQmlApplicationEngine engine;
     QObject::connect(
