@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import Astraeus
 import QtQuick
+import QtQuick.Layouts
 
 // Numbered workpace indicator
 
@@ -17,17 +18,43 @@ BarWidget {
     Repeater {
         model: Hyprland.workspaces.filter(ws => ws.monitor === root.monitorName)
 
-        delegate: Text {
+        delegate: Rectangle {
+            id: delegate
+
             required property var modelData
 
             readonly property bool active: modelData.id === root.activeId
 
-            text: modelData.id
-            color: active ? Theme.colors.accent : Theme.colors.muted
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize
-            verticalAlignment: Text.AlignVCenter
-            font.weight: active ? Font.Bold : Font.Normal
+            Layout.fillHeight: true
+            implicitWidth: label.implicitWidth + Theme.widgetPadding * 2
+            implicitHeight: label.implicitHeight
+
+            radius: Theme.widgetRadius
+            color: tap.pressed ? Theme.colors.pressed : hover.hovered ? Theme.colors.hover : "transparent"
+
+            Text {
+                id: label
+
+                anchors.centerIn: parent
+                text: delegate.modelData.id
+                color: delegate.active ? Theme.colors.accent : Theme.colors.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                verticalAlignment: Text.AlignVCenter
+                font.weight: delegate.active ? Font.Bold : Font.Normal
+            }
+
+            HoverHandler {
+                id: hover
+
+                cursorShape: Qt.PointingHandCursor
+            }
+
+            TapHandler {
+                id: tap
+
+                onTapped: Hyprland.switchToWorkspace(delegate.modelData.id)
+            }
         }
     }
 }

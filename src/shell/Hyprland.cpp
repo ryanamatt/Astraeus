@@ -30,14 +30,6 @@ const QSet<QByteArray> &relevantEvents() {
     return events;
 }
 
-// Events that can change which window is focused or what its title is.
-const QSet<QByteArray> &windowEvents() {
-    static const QSet<QByteArray> events = {
-        "activewindow", "activewindowv2", "windowtitle", "windowtitlev2", "closewindow",
-    };
-    return events;
-}
-
 } // namespace
 
 Hyprland::Hyprland(QObject *parent) : QObject(parent) {
@@ -46,13 +38,8 @@ Hyprland::Hyprland(QObject *parent) : QObject(parent) {
     m_refreshTimer.setInterval(0);
     connect(&m_refreshTimer, &QTimer::timeout, this, &Hyprland::refresh);
 
-    m_windowTimer.setSingleShot(true);
-    m_windowTimer.setInterval(0);
-    connect(&m_windowTimer, &QTimer::timeout, this, &Hyprland::refreshActiveWindow);
-
     connectEvents();
     refresh();
-    refreshActiveWindow();
 }
 
 QString Hyprland::socketPath(const QString &file) {
@@ -95,11 +82,6 @@ void Hyprland::handleEventData() {
             qCDebug(log::lcHyprland) << "event" << line;
             scheduleRefresh();
         }
-
-        if (windowEvents().contains(name)) {
-            qCDebug(log::lcHyprland) << "window event" << line;
-            scheduleWindowRefresh();
-        }
     }
 }
 
@@ -135,6 +117,30 @@ void Hyprland::request(const QByteArray &command, const std::function<void(const
     });
 
     socket->connectToServer(socketPath(".socket.sock"));
+}
+
+void Hyprland::dispatch(const QByteArray &command) {
+    auto *socket = new QLocalSocket(this);
+
+    connect(socket, &QLocalSocket::connected, socket, [socket, command] { socket->write(command); });
+    connect(socket, &QLocalSocket::disconnected, this, [socket, command] {
+        const QByteArray reply = socket->readAll().trimmed();
+        if (reply != "ok") { qCWarning(log::lcHyprland) << "command" << command << "replied:" << reply; }
+        socket->deleteLater();
+    });
+    connect(socket, &QLocalSocket::errorOccurred, this, [socket, command](QLocalSocket::LocalSocketError error) {
+        if (error == QLocalSocket::PeerClosedError) { return; }
+        qCWarning(log::lcHyprland) << "command" << command << "failed:" << socket->errorString();
+        socket->deleteLater();
+    });
+
+    socket->connectToServer(socketPath(".socket.sock"));
+}
+
+void Hyprland::switchToWorkspace(int id) {
+    qCDebug(log::lcHyprland) << "switching to workspace" << id;
+    // The "workspace" event Hyprland emits afterwards triggers our normal refresh.
+    dispatch("dispatch hl.dsp.focus({ workspace = " + QByteArray::number(id) + " })");
 }
 
 void Hyprland::refresh() {
@@ -179,23 +185,6 @@ void Hyprland::refresh() {
             m_active = active;
             qCDebug(log::lcHyprland) << "active workspaces changed:" << m_active;
             emit activeWorkspacesChanged();
-        }
-    });
-}
-
-void Hyprland::scheduleWindowRefresh() {
-    if (!m_windowTimer.isActive()) { m_windowTimer.start(); }
-}
-
-void Hyprland::refreshActiveWindow() {
-    // Hyprland replies with an empty object when no window is focused,
-    // which gives an empty title.
-    request("j/activewindow", [this](const QJsonDocument &doc) {
-        const QString title = doc.object()["title"].toString();
-        if (title != m_activeWindowTitle) {
-            m_activeWindowTitle = title;
-            qCDebug(log::lcHyprland) << "active window title changed:" << m_activeWindowTitle;
-            emit activeWindowTitleChanged();
         }
     });
 }
