@@ -10,4 +10,3 @@ Text {
     font.pixelSize: Theme.fontSize
     verticalAlignment: Text.AlignVCenter
 }
-

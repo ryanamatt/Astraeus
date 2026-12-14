@@ -49,7 +49,5 @@ Rectangle {
 
         onClicked: event => root.clicked(event)
         onWheel: event => root.scrolled(event)
-
     }
 }
-

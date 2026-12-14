@@ -49,7 +49,7 @@ Item {
     }
 
     MouseArea {
-        id:mouse
+        id: mouse
 
         function update(x) {
             root.moved(root.clamp((x - root.handleSize / 2) / (root.width - root.handleSize)));
@@ -65,4 +65,3 @@ Item {
         onWheel: wheel => root.moved(root.clamp(root.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05)))
     }
 }
-

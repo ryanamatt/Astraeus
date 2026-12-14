@@ -65,4 +65,3 @@ BarWidget {
         onTriggered: root.popup.open = false
     }
 }
-

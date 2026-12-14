@@ -62,7 +62,8 @@ Window {
         Rectangle {
             width: parent.width
             height: parent.height + root.cornerRadius
-            y: root.atBottom ? (1 - root.progress) * root.height : -root.cornerRadius - (1 - root.progress) * root.height
+            y: root.atBottom ? (1 - root.progress) * root.height : -root.cornerRadius - (1 - root.progress)
+                               * root.height
             radius: root.cornerRadius
             color: Theme.colors.background
             border.width: 1

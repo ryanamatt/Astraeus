@@ -128,9 +128,7 @@ void Audio::setMuted(bool muted) {
     auto *proc = new QProcess(this);
     connect(proc, &QProcess::finished, this, [proc](int exitCode, QProcess::ExitStatus) {
         const QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-        if (exitCode != 0) {
-            qCWarning(log::lcAudio) << "wpctl set-mute failed, exit" << exitCode << "stderr" << err;
-        }
+        if (exitCode != 0) { qCWarning(log::lcAudio) << "wpctl set-mute failed, exit" << exitCode << "stderr" << err; }
         proc->deleteLater();
     });
     connect(proc, &QProcess::errorOccurred, this, [proc](QProcess::ProcessError error) {
