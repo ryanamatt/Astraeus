@@ -9,8 +9,12 @@ BarWidget {
     property string format: "ddd MMM d hh:mm"
     property date now: new Date()
 
-    BarText {
+    Text {
         text: Qt.formatDateTime(root.now, root.format)
+        color: Theme.colors.foreground
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSize
+        verticalAlignment: Text.AlignVCenter
         font.weight: Font.Medium
     }
 

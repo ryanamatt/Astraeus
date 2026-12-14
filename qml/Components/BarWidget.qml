@@ -2,32 +2,82 @@
 
 import Astraeus
 import QtQuick
+import QtQuick.Controls.impl
 import QtQuick.Layouts
 
 // Base container for every bar widget. Children are laid out in a row with
-// consistent padding and spacing. Set `interactive: true` to get a hover
-// highlight and the clicked / scrolled signals.
-
+// consistent padding and spacing.
+//
+// Optional features, each off by default:
+//   interactive: true   hover highlight plus the clicked / scrolled signals
+//   popup: MyPopup {}   a BarPopup that slides out while the widget (or the
+//                       popup itself) is hovered
+//
+// A widget with no icon and no popup is just a padded row, so text-only
+// widgets like a clock need nothing extra.
 Rectangle {
     id: root
 
     // Everything declared inside a BarWidget ends up in the row below
     default property alias content: row.data
 
+    property string icon: ""
+    property color iconTint: Theme.colors.foreground
+    property int iconSize: Theme.barHeight / 2
+
     property int horizontalPadding: Theme.widgetPadding
     property int verticalPadding: 0
     property int spacing: Theme.widgetSpacing
     property bool interactive: false
 
-    readonly property bool hovered: mouse.containsMouse
+    // Hyprland monitor name, e.g. "DP-1". Matches QScreen.name.
+    // Only needed by widgets that have a popup.
+    property string monitorName: ""
 
-    signal clicked(var mouse)
+    // Optional popup. Declare it inline: popup: MyPopup { ... }
+    property BarPopup popup: null
+    // Grace period so a brief pointer wobble does not close the popup.
+    property int popupCloseDelay: 250
+
+    readonly property bool hasPopup: popup !== null
+    readonly property bool hovered: hover.hovered
+    readonly property bool popupWanted: hasPopup && (hovered || (popup?.hovered ?? false))
+
+    signal clicked(int button)
     signal scrolled(var wheel)
 
     implicitWidth: row.implicitWidth + horizontalPadding * 2
     implicitHeight: row.implicitHeight + verticalPadding * 2
     radius: Theme.widgetRadius
-    color: interactive && hovered ? Theme.colors.hover : "transparent"
+    color: (interactive || hasPopup) && hovered ? Theme.colors.hover : "transparent"
+
+    onPopupWantedChanged: {
+        if (!hasPopup)
+            return;
+        if (popupWanted) {
+            closeTimer.stop();
+            popup.openFrom(root);
+        } else
+            closeTimer.restart();
+    }
+
+    // Hand the monitor name down so each widget only declares it once
+    Binding {
+        target: root.popup
+        property: "monitorName"
+        value: root.monitorName
+        when: root.hasPopup
+    }
+
+    Timer {
+        id: closeTimer
+
+        interval: root.popupCloseDelay
+        onTriggered: {
+            if (root.hasPopup)
+                root.popup.dismiss();
+        }
+    }
 
     RowLayout {
         id: row
@@ -38,16 +88,31 @@ Rectangle {
         anchors.topMargin: root.verticalPadding
         anchors.bottomMargin: root.verticalPadding
         spacing: root.spacing
+
+        IconImage {
+            visible: root.icon !== ""
+            name: root.icon
+            sourceSize: Qt.size(root.iconSize, root.iconSize)
+            color: root.iconTint
+        }
     }
 
-    MouseArea {
-        id: mouse
+    HoverHandler {
+        id: hover
 
-        anchors.fill: parent
+        enabled: root.interactive || root.hasPopup
+    }
+
+    TapHandler {
         enabled: root.interactive
-        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton || Qt.RightButton || Qt.MiddleButton
 
-        onClicked: event => root.clicked(event)
+        onTapped: (eventPoint, button) => root.clicked(button)
+    }
+
+    WheelHandler {
+        enabled: root.interactive
+
         onWheel: event => root.scrolled(event)
     }
 }

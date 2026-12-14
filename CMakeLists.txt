@@ -87,9 +87,9 @@ qt_add_qml_module(astra
         qml/Bar/Volume/Volume.qml
         qml/Bar/Volume/VolumePopup.qml
         qml/Bar/Workspaces/Workspaces.qml
-        qml/Components/BarSlider.qml
+        qml/Components/BarPopup.qml
         qml/Components/BarWidget.qml
-        qml/Components/BarText.qml
+        qml/Components/HorizontalSlider.qml
 )
 
 target_link_libraries(astra PRIVATE

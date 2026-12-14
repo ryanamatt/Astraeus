@@ -1,4 +1,4 @@
-// qml/Components/BarSlider.qml
+// qml/Components/HorizontalSlider.qml
 
 import Astraeus
 import QtQuick

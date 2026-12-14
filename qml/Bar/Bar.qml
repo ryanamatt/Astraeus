@@ -35,9 +35,12 @@ Window {
         anchors.leftMargin: Theme.barPadding
         anchors.rightMargin: Theme.barPadding
 
-        BarText {
+        Text {
             text: "Astraeus"
             color: Theme.colors.accent
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+            verticalAlignment: Text.AlignVCenter
             font.weight: Font.Bold
         }
 
