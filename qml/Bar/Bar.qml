@@ -60,7 +60,16 @@ Window {
     }
 
     Volume {
+        id: volumeWidget
         anchors.left: clock.right
+        anchors.leftMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
+    }
+
+    BrightnessWidget {
+        id: brightnessWidget
+        anchors.left: volumeWidget.right
         anchors.leftMargin: Theme.barPadding
         anchors.verticalCenter: parent.verticalCenter
         monitorName: root.modelData.name

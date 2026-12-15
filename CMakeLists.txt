@@ -80,10 +80,14 @@ qt_add_qml_module(astra
         src/shell/Hyprland.cpp
         src/shell/Audio.hpp
         src/shell/Audio.cpp
+        src/shell/Brightness.hpp
+        src/shell/Brightness.cpp
     QML_FILES
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
+        qml/Bar/Brightness/BrightnessWidget.qml
+        qml/Bar/Brightness/BrightnessPopup.qml
         qml/Bar/Clock/Clock.qml
         qml/Bar/Volume/Volume.qml
         qml/Bar/Volume/VolumePopup.qml
