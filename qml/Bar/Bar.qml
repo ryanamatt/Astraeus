@@ -54,6 +54,14 @@ Window {
         }
     }
 
+    PowerWidget {
+        id: powerWidget
+        anchors.right: clock.left
+        anchors.leftMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
+    }
+
     Clock {
         id: clock
         anchors.centerIn: parent

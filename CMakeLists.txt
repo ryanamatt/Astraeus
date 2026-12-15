@@ -85,6 +85,8 @@ qt_add_qml_module(astra
         src/system/Audio.cpp
         src/system/Brightness.hpp
         src/system/Brightness.cpp
+        src/system/PowerActions.hpp
+        src/system/PowerActions.cpp
     QML_FILES
         qml/Shell.qml
         qml/Theme.qml
@@ -92,6 +94,8 @@ qt_add_qml_module(astra
         qml/Bar/Brightness/BrightnessWidget.qml
         qml/Bar/Brightness/BrightnessPopup.qml
         qml/Bar/Clock/Clock.qml
+        qml/Bar/Power/PowerWidget.qml
+        qml/Bar/Power/PowerPopup.qml
         qml/Bar/Volume/Volume.qml
         qml/Bar/Volume/VolumePopup.qml
         qml/Bar/Workspaces/Workspaces.qml
