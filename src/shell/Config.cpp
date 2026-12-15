@@ -52,8 +52,8 @@ void readBarConfigs(const toml::table &table, Config::BarConfig &bar, QStringLis
         bar.position = bar.position.trimmed().toLower();
 
         if (bar.position != "top" && bar.position != "bottom") {
-            warnings << QStringLiteral(R"(bar.position must be "top" or "bottom", got "%1", using "top")")
-                            .arg(bar.position);
+            warnings
+                << QStringLiteral(R"(bar.position must be "top" or "bottom", got "%1", using "top")").arg(bar.position);
             bar.position = defaults.position;
         }
     }

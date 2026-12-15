@@ -11,7 +11,7 @@ BarWidget {
     }
 
     icon: {
-        return "brightness-high"
+        return "brightness-high";
     }
     iconTint: Theme.colors.foreground
 
@@ -19,4 +19,3 @@ BarWidget {
 
     onScrolled: wheel => Brightness.setBrightness(Brightness.brightnessValue + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
 }
-

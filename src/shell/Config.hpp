@@ -2,12 +2,12 @@
 
 #pragma once
 
-#include <cstdint>
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QString>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
+#include <cstdint>
 
 namespace astra {
 
@@ -35,9 +35,9 @@ public:
 
     struct LoadResult {
         LoadStatus status = LoadStatus::Ok;
-        BarConfig bar;         // Values read from the file, defaults for anything missing or rejected.
-        QStringList warnings;  // Values that were rejected and replaced by defaults.
-        QString error;         // Set only when status is ParseError.
+        BarConfig bar;        // Values read from the file, defaults for anything missing or rejected.
+        QStringList warnings; // Values that were rejected and replaced by defaults.
+        QString error;        // Set only when status is ParseError.
     };
 
     // Reads and validats the file at `path` without toching any Config instance and without logging.

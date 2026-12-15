@@ -49,7 +49,6 @@ Brightness::Brightness(QObject *parent) : QObject(parent) {
 
     connect(&m_backlightWatcher, &QFileSystemWatcher::fileChanged, this, &Brightness::onBacklightFileChanged);
 
-
     m_keyboardWriteDebounce.setSingleShot(true);
     m_keyboardWriteDebounce.setInterval(kDebounceMs);
     connect(&m_keyboardWriteDebounce, &QTimer::timeout, this, &Brightness::writeKeyboardBacklight);
@@ -188,4 +187,3 @@ void Brightness::writeKeyboardBacklight() {
     if (!m_hasKeyboardBacklight) return;
     writeIntFile(m_keyboardPath + "/brightness", keyboardBacklightValue());
 }
-

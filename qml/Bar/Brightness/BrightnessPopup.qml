@@ -112,8 +112,5 @@ BarPopup {
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }
-
     }
 }
-
-

@@ -69,12 +69,8 @@ int runConfigValidateCommand() {
     const Config::LoadResult result = Config::load(path);
 
     switch (result.status) {
-        case Config::LoadStatus::Missing:
-            err << "Config file does not exist: " << path << '\n';
-            return 1;
-        case Config::LoadStatus::ParseError:
-            err << path << ": parse error at " << result.error << '\n';
-            return 1;
+        case Config::LoadStatus::Missing: err << "Config file does not exist: " << path << '\n'; return 1;
+        case Config::LoadStatus::ParseError: err << path << ": parse error at " << result.error << '\n'; return 1;
         case Config::LoadStatus::Ok: break;
     }
 
@@ -93,7 +89,7 @@ int runConfigCommand(ConfigCommand configCommand) {
     switch (configCommand) {
         case ConfigCommand::Open: return runConfigOpenCommand();
         case ConfigCommand::Validate: return runConfigValidateCommand();
-        case ConfigCommand::None: return 1;     // Do Nothing, incorrect
+        case ConfigCommand::None: return 1; // Do Nothing, incorrect
     }
     return 1;
 }

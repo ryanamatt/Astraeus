@@ -75,4 +75,3 @@ private:
     qreal m_keyboardValue = 0.5;
     QTimer m_keyboardWriteDebounce;
 };
-
