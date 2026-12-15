@@ -51,7 +51,6 @@ Run it from inside a Hyprland session:
 ```sh
 ./build/astra
 ```
-```
 
 Astraeus sets `QT_QPA_PLATFORM=wayland` itself if you have not set it.
 
@@ -73,16 +72,6 @@ Astraeus reads `$XDG_CONFIG_HOME/astraeus/config.toml`, which is usually
 `~/.config/astraeus/config.toml`. A commented default file is created on first run.
 Changes are applied while the shell is running. If the file has a syntax error, the
 previous settings are kept and a warning is logged.
-
-```toml
-[bar]
-# "top" or "bottom"
-position = "top"
-```
-
-| Key            | Values                | Default | Description                      |
-| -------------- | --------------------- | ------- | -------------------------------- |
-| `bar.position` | `"top"`, `"bottom"`   | `"top"` | Which screen edge the bar uses   |
 
 ## Logging
 
