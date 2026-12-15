@@ -1,4 +1,4 @@
-// src/shell/Brightness.hpp
+// src/system/Brightness.hpp
 
 #pragma once
 
@@ -7,6 +7,8 @@
 #include <QQmlEngine>
 #include <QString>
 #include <QTimer>
+
+namespace astra {
 
 class Brightness : public QObject {
     Q_OBJECT
@@ -75,3 +77,5 @@ private:
     qreal m_keyboardValue = 0.5;
     QTimer m_keyboardWriteDebounce;
 };
+
+} // namespace astra

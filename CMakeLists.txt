@@ -63,7 +63,10 @@ add_executable(astra ${PROJECT_SOURCES})
 add_dependencies(astra astra_version)
 target_include_directories(astra PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/compositor"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shell"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/system"
     "${ASTRA_GENERATED_DIR}"
 )
 
@@ -72,16 +75,16 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(astra
     URI Astraeus
     SOURCES
-        src/shell/Config.hpp
-        src/shell/Config.cpp
+        src/core/Config.hpp
+        src/core/Config.cpp
+        src/compositor/Hyprland.hpp
+        src/compositor/Hyprland.cpp
         src/shell/LayerShell.hpp
         src/shell/LayerShell.cpp
-        src/shell/Hyprland.hpp
-        src/shell/Hyprland.cpp
-        src/shell/Audio.hpp
-        src/shell/Audio.cpp
-        src/shell/Brightness.hpp
-        src/shell/Brightness.cpp
+        src/system/Audio.hpp
+        src/system/Audio.cpp
+        src/system/Brightness.hpp
+        src/system/Brightness.cpp
     QML_FILES
         qml/Shell.qml
         qml/Theme.qml

@@ -1,7 +1,6 @@
-// src/shell/Config.cpp
+// src/core/Config.cpp
 
-#include "shell/Config.hpp"
-
+#include "core/Config.hpp"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>

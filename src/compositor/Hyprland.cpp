@@ -1,6 +1,6 @@
-// src/shell/Hyprland.cpp
+// src/compositor/Hyprland.cpp
 
-#include "shell/Hyprland.hpp"
+#include "compositor/Hyprland.hpp"
 
 #include <QDebug>
 #include <QJsonArray>

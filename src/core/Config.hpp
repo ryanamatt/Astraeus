@@ -1,4 +1,4 @@
-// src/shell/Config.hpp
+// src/core/Config.hpp
 
 #pragma once
 

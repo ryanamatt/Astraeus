@@ -1,4 +1,4 @@
-// src/shell/Hyprland.hpp
+// src/compositor/Hyprland.hpp
 
 #pragma once
 

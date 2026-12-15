@@ -1,6 +1,6 @@
-// src/shell/Brightness.cpp
+// src/system/Brightness.cpp
 
-#include "Brightness.hpp"
+#include "system/Brightness.hpp"
 
 #include <QProcess>
 #include <algorithm>
@@ -8,6 +8,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+
+namespace astra {
 
 namespace {
 
@@ -187,3 +189,5 @@ void Brightness::writeKeyboardBacklight() {
     if (!m_hasKeyboardBacklight) return;
     writeIntFile(m_keyboardPath + "/brightness", keyboardBacklightValue());
 }
+
+} // namespace astra

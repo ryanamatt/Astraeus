@@ -1,6 +1,6 @@
-// src/shell/Audio.cpp
+// src/system/Audio.cpp
 
-#include "shell/Audio.hpp"
+#include "system/Audio.hpp"
 
 #include <QRegularExpression>
 #include <algorithm>

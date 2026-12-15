@@ -1,14 +1,14 @@
 // src/cli/ConfigCommand.cpp
 
-#include "ConfigCommand.hpp"
+#include "cli/ConfigCommand.hpp"
 
 #include <QFile>
 #include <QProcess>
 #include <QTextStream>
 
 #include "cli/Args.hpp"
+#include "core/Config.hpp"
 #include "core/Log.hpp"
-#include "shell/Config.hpp"
 
 namespace astra::cli {
 
