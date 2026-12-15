@@ -102,4 +102,15 @@ void LayerShell::placePopup(QWindow *window, const QString &position, int left, 
     qCDebug(log::lcLayerShell) << "placed popup at" << position << "left" << left << "offset" << offset;
 }
 
+void LayerShell::setKeyboardExclusive(QWindow *window, bool exclusive) {
+    if (window == nullptr) {
+        qCWarning(log::lcLayerShell) << "setKeyboardExclusive called with a null window";
+        return;
+    }
+    using Layer = LayerShellQt::Window;
+    LayerShellQt::Window::get(window)->setKeyboardInteractivity(exclusive ? Layer::KeyboardInteractivityExclusive
+                                                                          : Layer::KeyboardInteractivityNone);
+    qCDebug(log::lcLayerShell) << "keyboard exclusive:" << exclusive;
+}
+
 } // namespace astra

@@ -45,6 +45,9 @@ QString buildHelp(const QCommandLineParser &parser) {
                           "  run               Start the shell (default)\n"
                           "  config open       Open the config file in $EDITOR\n"
                           "  config validate   Check the config file for errors\n"
+                          "  open <target>     Open a popup, e.g. volume\n"
+                          "  close <target>    Close a popup\n"
+                          "  toggle <target>   Open the popup if closed, close it if open\n"
                           "\n") +
            options + '\n';
 }
@@ -59,6 +62,9 @@ Args parseArgs(const QStringList &arguments) {
     const QCommandLineOption helpOption = parser.addHelpOption();
     const QCommandLineOption versionOption = parser.addVersionOption();
     parser.addPositionalArgument("command", "Command to run. Default to \"run\".", "[run|config]");
+    const QCommandLineOption monitorOption({"m", "monitor"}, "Monitor for open/close/toggle (default: focused).",
+                                           "name");
+    parser.addOption(monitorOption);
 
     // parse() never exits the process and does not need an application instance.
     if (!parser.parse(arguments)) {
@@ -108,6 +114,16 @@ Args parseArgs(const QStringList &arguments) {
             args.early_exit = 1;
             return args;
         }
+    } else if (name == "open" || name == "close" || name == "toggle") {
+        args.command = Command::Popup;
+        args.popupAction = name;
+        if (positionals.size() < 2) {
+            printErr("Usage: astra " + name + " <target>");
+            args.early_exit = 1;
+            return args;
+        }
+        args.popupTarget = positionals.at(1);
+        args.monitor = parser.value(monitorOption);
     } else {
         printErr("Unknown command: " + name);
         printErr("Try --help for usage.");

@@ -36,6 +36,8 @@ Rectangle {
 
     // Optional popup. Declare it inline: popup: MyPopup { ... }
     property BarPopup popup: null
+    // Name the CLI uses to address this widget's popup: `astra toggle <popupName>`
+    property string popupName: ""
     // Grace period so a brief pointer wobble does not close the popup.
     property int popupCloseDelay: 250
 
@@ -59,6 +61,27 @@ Rectangle {
             popup.openFrom(root);
         } else
             closeTimer.restart();
+    }
+
+    Component.onCompleted: {
+        if (hasPopup && popupName !== "")
+            Ipc.registerTarget(popupName);
+    }
+
+    Connections {
+        function onPopupRequested(action, target, monitor) {
+            if (target !== root.popupName || monitor !== root.monitorName)
+                return;
+            closeTimer.stop();
+            const wantOpen = action === "open" || (action === "toggle" && !root.popup.open);
+            if (wantOpen)
+                root.popup.openWithKeyboard(root);
+            else
+                root.popup.dismiss();
+        }
+
+        target: Ipc
+        enabled: root.hasPopup && root.popupName !== ""
     }
 
     // Hand the monitor name down so each widget only declares it once

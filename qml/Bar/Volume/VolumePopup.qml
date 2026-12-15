@@ -55,4 +55,40 @@ BarPopup {
             Layout.preferredWidth: 40
         }
     }
+
+    // Keyboard control while opened from the CLI.
+    // Up/Right/k/l raise, Down/Left/j/h lower, Shift for 1% steps,
+    // 0-9 jump to 0-90%, m mutes, q or Escape closes.
+    onKeyPressed: event => {
+        const step = (event.modifiers & Qt.ShiftModifier) ? 0.01 : 0.05;
+        const clamp = v => Math.max(0, Math.min(1, v));
+        let handled = true;
+
+        switch (event.key) {
+        case Qt.Key_Up:
+        case Qt.Key_Right:
+        case Qt.Key_K:
+        case Qt.Key_L:
+            Audio.setVolume(clamp(Audio.volume + step));
+            break;
+        case Qt.Key_Down:
+        case Qt.Key_Left:
+        case Qt.Key_J:
+        case Qt.Key_H:
+            Audio.setVolume(clamp(Audio.volume - step));
+            break;
+        case Qt.Key_M:
+            Audio.toggleMute();
+            break;
+        case Qt.Key_Q:
+            root.dismiss();
+            break;
+        default:
+            if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9)
+                Audio.setVolume((event.key - Qt.Key_0) / 10);
+            else
+                handled = false;
+        }
+        event.accepted = handled;
+    }
 }

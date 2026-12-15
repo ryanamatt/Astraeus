@@ -31,6 +31,9 @@ public:
     // Call before each show. `left` is the distance from the screen's left edge,
     // `offset` the distance from the bar's edge (top or bottom).
     Q_INVOKABLE static void placePopup(QWindow *window, const QString &position, int left, int offset);
+
+    // Grab the keyboard while the popup is open (true), or let it go (false).
+    Q_INVOKABLE static void setKeyboardExclusive(QWindow *window, bool exclusive);
 };
 
 } // namespace astra

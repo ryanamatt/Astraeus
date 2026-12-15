@@ -36,8 +36,14 @@ Window {
     // Window is configured lazily on first open, so monitorName is known by then.
     property bool configured: false
 
-    // Slide the popup out, centered under `anchor`
-    function openFrom(anchor: Item): void {
+    // True while the popup was opened from the CLI and owns the keyboard
+    property bool keyboardMode: false
+
+    // Emitted for every key the popup does not handle itself. Escape always closes.
+    signal keyPressed(var event)
+
+    // Configure and position the window, ready to be shown.
+    function prepare(anchor: Item): void {
         if (!configured) {
             LayerShell.configurePopup(root, monitorName);
             configured = true;
@@ -48,13 +54,24 @@ Window {
             const left = Math.max(0, Math.round(p.x + anchor.width / 2 - width / 2));
             LayerShell.placePopup(root, Config.barPosition, left, Theme.barHeight);
         }
+    }
+
+    // Slide the popup out, centered under `anchor`. Hover mode, no keyboard.
+    function openFrom(anchor: Item): void {
+        prepare(anchor);
         open = true;
     }
 
-    // Slide the popup back into the bar. The window hides once the animation ends.
-    // (Not called close() because Window already has a close().)
+    // Same, but the popup takes the keyboard until it is dismissed.
+    function openWithKeyboard(anchor: Item): void {
+        prepare(anchor);
+        keyboardMode = true;
+        open = true;
+    }
+
     function dismiss(): void {
         open = false;
+        keyboardMode = false;
     }
 
     visible: false
@@ -68,6 +85,17 @@ Window {
             visible = true;
     }
 
+    onKeyboardModeChanged: {
+        if (configured)
+            LayerShell.setKeyboardExclusive(root, keyboardMode);
+    }
+
+    // Lost the keyboard (for example a compositor keybind moved focus): do not linger.
+    onActiveChanged: {
+        if (!active && keyboardMode)
+            dismiss();
+    }
+
     // Hide the window only once the slide-back has finished.
     onProgressChanged: {
         if (progress === 0 && !open)
@@ -78,6 +106,20 @@ Window {
         NumberAnimation {
             duration: root.open ? 220 : 160
             easing.type: root.open ? Easing.OutCubic : Easing.InCubic
+        }
+    }
+
+    Item {
+        anchors.fill: parent
+        focus: true
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                root.dismiss();
+                event.accepted = true;
+            } else {
+                root.keyPressed(event);
+            }
         }
     }
 

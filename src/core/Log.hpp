@@ -12,6 +12,7 @@ namespace astra::log {
 //   qCWarning(log::lcHyprland) << "something happened";
 Q_DECLARE_LOGGING_CATEGORY(lcApp)
 Q_DECLARE_LOGGING_CATEGORY(lcCli)
+Q_DECLARE_LOGGING_CATEGORY(lcIpc)
 Q_DECLARE_LOGGING_CATEGORY(lcConfig)
 Q_DECLARE_LOGGING_CATEGORY(lcHyprland)
 Q_DECLARE_LOGGING_CATEGORY(lcLayerShell)
