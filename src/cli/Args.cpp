@@ -12,6 +12,11 @@ namespace astra::cli {
 
 namespace {
 
+const char *kCommandsHelp = "\nCommands:\n"
+                            "  run               Start the shell (default).\n"
+                            "  config open       Open the config file in $EDITOR.\n"
+                            "  config validate   Check the config file for errors.\n";
+
 void printOut(const QString &text) {
     QTextStream out(stdout);
     out << text;
@@ -24,6 +29,26 @@ void printErr(const QString &text) {
     if (!text.endsWith('\n')) { err << '\n'; }
 }
 
+QString buildHelp(const QCommandLineParser &parser) {
+    // Reuse Qt's generated "Options:" block so it stays in sync with addHelpOption() etc.
+    const QString qtHelp = parser.helpText();
+    const qsizetype start = qtHelp.indexOf("Options:");
+    const qsizetype end = qtHelp.indexOf("Arguments:");
+
+    QString options;
+    if (start >= 0) { options = qtHelp.mid(start, end > start ? end - start : -1).trimmed(); }
+
+    return QStringLiteral("Usage: astra [options] [command]\n"
+                          "Astraeus shell\n"
+                          "\n"
+                          "Commands:\n"
+                          "  run               Start the shell (default)\n"
+                          "  config open       Open the config file in $EDITOR\n"
+                          "  config validate   Check the config file for errors\n"
+                          "\n") +
+           options + '\n';
+}
+
 } // namespace
 
 Args parseArgs(const QStringList &arguments) {
@@ -33,7 +58,7 @@ Args parseArgs(const QStringList &arguments) {
     parser.setApplicationDescription("Astraeus shell");
     const QCommandLineOption helpOption = parser.addHelpOption();
     const QCommandLineOption versionOption = parser.addVersionOption();
-    parser.addPositionalArgument("command", "Command to run. Default to \"run\".", "[command]");
+    parser.addPositionalArgument("command", "Command to run. Default to \"run\".", "[run|config]");
 
     // parse() never exits the process and does not need an application instance.
     if (!parser.parse(arguments)) {
@@ -44,7 +69,7 @@ Args parseArgs(const QStringList &arguments) {
     }
 
     if (parser.isSet(helpOption)) {
-        printOut(parser.helpText());
+        printOut(buildHelp(parser));
         args.early_exit = 0;
         return args;
     }
@@ -87,6 +112,7 @@ Args parseArgs(const QStringList &arguments) {
         printErr("Unknown command: " + name);
         printErr("Try --help for usage.");
         args.early_exit = 1;
+        return args;
     }
 
     return args;
