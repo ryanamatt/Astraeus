@@ -12,7 +12,10 @@
 #include "Version.hpp"
 #include "cli/Args.hpp"
 #include "cli/ConfigCommand.hpp"
+#include "cli/PopupCommand.hpp"
+#include "compositor/Hyprland.hpp"
 #include "core/Log.hpp"
+#include "ipc/Ipc.hpp"
 
 namespace {
 
@@ -30,6 +33,10 @@ int runShell(std::span<char *> args) {
     QGuiApplication app(argc, argv);
 
     QIcon::setThemeName("breeze");
+
+    astra::Hyprland hyprland(nullptr);
+    astra::Ipc ipc(nullptr);
+    ipc.listen();
 
     QQmlApplicationEngine engine;
     QObject::connect(
@@ -67,6 +74,11 @@ int main(int argc, char *argv[]) {
     switch (args.command) {
         case astra::cli::Command::Run: code = runShell({argv, static_cast<std::size_t>(argc)}); break;
         case astra::cli::Command::Config: code = astra::cli::runConfigCommand(args.configCommand); break;
+        case astra::cli::Command::Popup: {
+            QCoreApplication app(argc, argv);
+            code = astra::cli::runPopupCommand(args);
+            break;
+        }
     }
 
     astra::log::shutdown();

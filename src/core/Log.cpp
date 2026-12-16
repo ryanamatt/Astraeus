@@ -22,6 +22,7 @@ namespace astra::log {
 
 Q_LOGGING_CATEGORY(lcApp, "astra.app")
 Q_LOGGING_CATEGORY(lcCli, "astra.cli")
+Q_LOGGING_CATEGORY(lcIpc, "astra.ipc")
 Q_LOGGING_CATEGORY(lcConfig, "astra.config")
 Q_LOGGING_CATEGORY(lcHyprland, "astra.hyprland")
 Q_LOGGING_CATEGORY(lcLayerShell, "astra.layershell")

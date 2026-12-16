@@ -10,6 +10,7 @@ BarWidget {
     popup: VolumePopup {
         icon: root.icon
     }
+    popupName: "volume"
 
     icon: {
         if (!Audio.available || Audio.muted || Audio.volume <= 0)

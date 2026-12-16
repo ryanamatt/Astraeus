@@ -56,6 +56,7 @@ set(PROJECT_SOURCES
     src/main.cpp
     src/cli/Args.cpp
     src/cli/ConfigCommand.cpp
+    src/cli/PopupCommand.cpp
     src/core/Log.cpp
 )
 
@@ -65,6 +66,7 @@ target_include_directories(astra PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/compositor"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ipc"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/shell"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/system"
     "${ASTRA_GENERATED_DIR}"
@@ -79,6 +81,8 @@ qt_add_qml_module(astra
         src/core/Config.cpp
         src/compositor/Hyprland.hpp
         src/compositor/Hyprland.cpp
+        src/ipc/Ipc.hpp
+        src/ipc/Ipc.cpp
         src/shell/LayerShell.hpp
         src/shell/LayerShell.cpp
         src/system/Audio.hpp

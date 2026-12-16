@@ -3,8 +3,10 @@
 #include "compositor/Hyprland.hpp"
 
 #include <QDebug>
+#include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QQmlEngine>
 #include <QSet>
 #include <algorithm>
 #include <memory>
@@ -32,7 +34,10 @@ const QSet<QByteArray> &relevantEvents() {
 
 } // namespace
 
+Hyprland *Hyprland::s_instance = nullptr;
+
 Hyprland::Hyprland(QObject *parent) : QObject(parent) {
+    s_instance = this;
     // Events often arrive in bursts (e.g. moving a workspace). Coalesce them into one refresh.
     m_refreshTimer.setSingleShot(true);
     m_refreshTimer.setInterval(0);
@@ -40,6 +45,16 @@ Hyprland::Hyprland(QObject *parent) : QObject(parent) {
 
     connectEvents();
     refresh();
+}
+
+Hyprland::~Hyprland() {
+    if (s_instance == this) { s_instance = nullptr; }
+}
+
+Hyprland *Hyprland::create(QQmlEngine * /*unused*/, QJSEngine * /*unused*/) {
+    // main() owns the instance, the engine must not delete it.
+    QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
+    return s_instance;
 }
 
 QString Hyprland::socketPath(const QString &file) {
@@ -146,6 +161,11 @@ void Hyprland::switchToWorkspace(int id) {
 void Hyprland::refresh() {
     qCDebug(log::lcHyprland) << "refreshing workspaces and monitors";
 
+    refreshWorkspaces();
+    refreshMonitors();
+}
+
+void Hyprland::refreshWorkspaces() {
     request("j/workspaces", [this](const QJsonDocument &doc) {
         QVariantList list;
         for (const auto &value : doc.array()) {
@@ -173,18 +193,28 @@ void Hyprland::refresh() {
             emit workspacesChanged();
         }
     });
+}
 
+void Hyprland::refreshMonitors() {
     request("j/monitors", [this](const QJsonDocument &doc) {
         QVariantMap active;
+        QString focused;
         for (const auto &value : doc.array()) {
             const QJsonObject mon = value.toObject();
             active.insert(mon["name"].toString(), mon["activeWorkspace"].toObject()["id"].toInt());
+            if (mon["focused"].toBool()) { focused = mon["name"].toString(); }
         }
 
         if (active != m_active) {
             m_active = active;
             qCDebug(log::lcHyprland) << "active workspaces changed:" << m_active;
             emit activeWorkspacesChanged();
+        }
+
+        if (focused != m_focused) {
+            m_focused = focused;
+            qCDebug(log::lcHyprland) << "focused monitor changed:" << m_focused;
+            emit focusedMonitorChanged();
         }
     });
 }
