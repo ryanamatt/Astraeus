@@ -71,7 +71,7 @@ Ipc *Ipc::create(QQmlEngine * /*qmlEngine*/, QJSEngine * /*jsEngine*/) {
 bool Ipc::listen() {
     const QString path = ipc::socketPath();
 
-    // If somethign answers on the socket, another shell is running.
+    // If something answers on the socket, another shell is running.
     {
         QLocalSocket probe;
         probe.connectToServer(path);
