@@ -10,6 +10,7 @@
 #include <QQmlEngine>
 #include <QScreen>
 #include <QStringList>
+#include <algorithm>
 #include <qguiapplication.h>
 #include <qjsengine.h>
 #include <qjsonarray.h>
@@ -17,7 +18,6 @@
 #include <qjsonparseerror.h>
 #include <qlocalsocket.h>
 #include <qobject.h>
-#include <algorithm>
 
 #include "compositor/Hyprland.hpp"
 #include "core/Log.hpp"
@@ -34,12 +34,8 @@ QByteArray reply(bool ok, const QString &error = {}) {
 }
 
 bool screenExists(const QString &name) {
-    return std::ranges::any_of(
-        QGuiApplication::screens(),
-        [&](const QScreen *screen) {
-            return screen->name() == name;
-        }
-    );
+    return std::ranges::any_of(QGuiApplication::screens(),
+                               [&](const QScreen *screen) { return screen->name() == name; });
 }
 
 // The monitor Hyprland says has focus. Falls back to the primary screen when Hyprland is not

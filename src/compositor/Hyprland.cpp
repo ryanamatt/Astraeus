@@ -193,7 +193,6 @@ void Hyprland::refreshWorkspaces() {
             emit workspacesChanged();
         }
     });
-
 }
 
 void Hyprland::refreshMonitors() {
