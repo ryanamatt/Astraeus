@@ -68,6 +68,8 @@ private:
     void handleEventData();
     void scheduleRefresh();
     void refresh();
+    void refreshWorkspaces();
+    void refreshMonitors();
     void request(const QByteArray &command, const std::function<void(const QJsonDocument &)> &done);
     // Fire and forget command such as "dispatch workspace 3". Hyprland replies with plain "ok".
     void dispatch(const QByteArray &command);

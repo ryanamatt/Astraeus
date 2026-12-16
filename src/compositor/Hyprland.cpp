@@ -51,7 +51,7 @@ Hyprland::~Hyprland() {
     if (s_instance == this) { s_instance = nullptr; }
 }
 
-Hyprland *Hyprland::create(QQmlEngine *, QJSEngine *) {
+Hyprland *Hyprland::create(QQmlEngine * /*unused*/, QJSEngine * /*unused*/) {
     // main() owns the instance, the engine must not delete it.
     QJSEngine::setObjectOwnership(s_instance, QJSEngine::CppOwnership);
     return s_instance;
@@ -161,6 +161,11 @@ void Hyprland::switchToWorkspace(int id) {
 void Hyprland::refresh() {
     qCDebug(log::lcHyprland) << "refreshing workspaces and monitors";
 
+    refreshWorkspaces();
+    refreshMonitors();
+}
+
+void Hyprland::refreshWorkspaces() {
     request("j/workspaces", [this](const QJsonDocument &doc) {
         QVariantList list;
         for (const auto &value : doc.array()) {
@@ -189,6 +194,9 @@ void Hyprland::refresh() {
         }
     });
 
+}
+
+void Hyprland::refreshMonitors() {
     request("j/monitors", [this](const QJsonDocument &doc) {
         QVariantMap active;
         QString focused;

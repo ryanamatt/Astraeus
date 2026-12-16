@@ -17,6 +17,7 @@
 #include <qjsonparseerror.h>
 #include <qlocalsocket.h>
 #include <qobject.h>
+#include <algorithm>
 
 #include "compositor/Hyprland.hpp"
 #include "core/Log.hpp"
@@ -33,10 +34,12 @@ QByteArray reply(bool ok, const QString &error = {}) {
 }
 
 bool screenExists(const QString &name) {
-    for (const QScreen *screen : QGuiApplication::screens()) {
-        if (screen->name() == name) { return true; }
-    }
-    return false;
+    return std::ranges::any_of(
+        QGuiApplication::screens(),
+        [&](const QScreen *screen) {
+            return screen->name() == name;
+        }
+    );
 }
 
 // The monitor Hyprland says has focus. Falls back to the primary screen when Hyprland is not
