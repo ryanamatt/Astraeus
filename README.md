@@ -54,17 +54,9 @@ Run it from inside a Hyprland session:
 
 Astraeus sets `QT_QPA_PLATFORM=wayland` itself if you have not set it.
 
-### Command line
+## Architecture
 
-```
-astra [command]
-```
-
-| Command | Description                   |
-| ------- | ----------------------------- |
-| `run`   | Start the shell (the default) |
-
-Use `--help` for usage and `--version` for the version.
+See [docs/architecture](docs/architecture.md) for information on how Astraeus is architected.
 
 ## Configuration
 
@@ -90,8 +82,3 @@ If something is not working, run with `ASTRA_LOG_LEVEL=debug` first.
 
 Issues and ideas are welcome, but since the project is changing quickly, please open an
 issue to discuss larger changes before sending a pull request.
-
-## License
-
-Astraeus is under [MIT License](LICENSE).
-
