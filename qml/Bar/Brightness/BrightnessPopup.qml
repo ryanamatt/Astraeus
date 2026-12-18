@@ -59,6 +59,7 @@ BarPopup {
             Layout.fillHeight: true
             spacing: Theme.widgetSpacing * 2
             visible: Brightness.hasBacklight
+            opacity: (Brightness.hasKeyboardBacklight && root.keyboardActive) ? 0.5 : 1
 
             IconImage {
                 name: root.icon
@@ -96,6 +97,7 @@ BarPopup {
             Layout.fillHeight: true
             spacing: Theme.widgetSpacing * 2
             visible: Brightness.hasKeyboardBacklight
+            opacity: (Brightness.hasBacklight && !root.keyboardActive) ? 0.5 : 1
 
             IconImage {
                 name: "input-keyboard-brightness"
