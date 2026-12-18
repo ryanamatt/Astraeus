@@ -5,6 +5,7 @@
 #include <LayerShellQt/Window>
 #include <QDebug>
 #include <QMargins>
+#include <QQuickWindow>
 #include <QScreen>
 #include <qguiapplication.h>
 
@@ -63,6 +64,13 @@ void LayerShell::setBarPosition(QWindow *window, const QString &position) {
         return;
     }
     LayerShellQt::Window::get(window)->setAnchors(anchorsFor(position));
+
+    if (auto *quick = qobject_cast<QQuickWindow *>(window)) {
+        quick->update();
+    } else {
+        window->requestUpdate();
+    }
+
     qCDebug(log::lcLayerShell) << "moved bar to" << position;
 }
 
