@@ -71,7 +71,9 @@ void LayerShell::setBarPosition(QWindow *window, const QString &position) {
         window->requestUpdate();
     }
 
-    qCDebug(log::lcLayerShell) << "moved bar to" << position;
+    qCDebug(log::lcLayerShell) << "moved bar on"
+                               << (window->screen() != nullptr ? window->screen()->name() : QStringLiteral("<unknown>"))
+                               << "to" << position;
 }
 
 void LayerShell::configurePopup(QWindow *window, const QString &screenName) {
