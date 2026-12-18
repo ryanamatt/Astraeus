@@ -37,11 +37,6 @@ BarPopup {
             Brightness.setBrightness(clamp01(f));
     }
 
-    function toggleTarget() {
-        if (Brightness.hasBacklight && Brightness.hasKeyboardBacklight)
-            target = target === 0 ? 1 : 0;
-    }
-
     width: 240
     height: 96
     title: "astraeus-brightness"
@@ -149,7 +144,7 @@ BarPopup {
     }
 
     onKeyPressed: event => {
-        const step = (event.modifiers & Qt.shiftModifier) ? 0.01 : 0.05;
+        const step = (event.modifiers & Qt.ShiftModifier) ? 0.01 : 0.05;
         event.accepted = true;
 
         switch (event.key) {
