@@ -10,4 +10,5 @@ BarWidget {
     icon: "system-shutdown"
 
     popup: PowerPopup {}
+    popupName: "power"
 }

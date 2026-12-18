@@ -20,36 +20,43 @@ BarPopup {
     // How long an armed entry waits before disarming itself.
     property int confirmTimeout: 3000
 
+    property int currentIndex: 0   // keyboard/hover selection, -1 = none
+
     readonly property var entries: [
         {
             key: "lock",
             label: "Lock",
             icon: "system-lock-screen",
-            danger: false
+            danger: false,
+            shortcut: Qt.Key_L
         },
         {
             key: "sleep",
             label: "Sleep",
             icon: "system-suspend",
-            danger: false
+            danger: false,
+            shortcut: Qt.Key_S
         },
         {
             key: "logout",
             label: "Logout",
             icon: "system-log-out",
-            danger: false
+            danger: false,
+            shortcut: Qt.Key_O
         },
         {
             key: "reboot",
             label: "Reboot",
             icon: "system-reboot",
-            danger: true
+            danger: true,
+            shortcut: Qt.Key_R
         },
         {
             key: "shutdown",
             label: "Shutdown",
             icon: "system-shutdown",
-            danger: true
+            danger: true,
+            shortcut: Qt.Key_P
         }
     ]
 
@@ -63,6 +70,18 @@ BarPopup {
             armedKey = key;
             confirmTimer.restart();
         }
+    }
+
+    function move(delta: int): void {
+        const n = entries.length;
+        if (currentIndex < 0)
+            currentIndex = delta > 0 ? 0 : n - 1;
+        else
+            currentIndex = (currentIndex + delta + n) % n;
+
+        // Moving away from an armed entry disarms it.
+        armedKey = "";
+        confirmTimer.stop();
     }
 
     function perform(key: string): void {
@@ -101,8 +120,10 @@ BarPopup {
     // Never leave an entry armed once the menu has slid away.
     Connections {
         function onOpenChanged() {
-            if (!root.open)
+            if (!root.open) {
                 root.armedKey = "";
+                root.currentIndex = -1;
+            }
         }
 
         target: root
@@ -121,17 +142,18 @@ BarPopup {
                 id: item
 
                 required property var modelData
+                required property int index
 
                 readonly property bool armed: root.armedKey === modelData.key
-                readonly property color tint: armed ? Theme.colors.warning : mouse.containsMouse && modelData.danger
+                readonly property bool selected: root.currentIndex === index
+                readonly property color tint: armed ? Theme.colors.warning : selected && modelData.danger
                                                       ? Theme.colors.error : Theme.colors.foreground
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.itemHeight
                 radius: Theme.widgetRadius
-                color: armed ? Theme.colors.accentMuted : mouse.pressed ? Theme.colors.pressed : mouse.containsMouse
+                color: armed ? Theme.colors.accentMuted : mouse.pressed ? Theme.colors.pressed : selected
                                                                           ? Theme.colors.hover : "transparent"
-
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: Theme.widgetPadding * 2
@@ -154,6 +176,15 @@ BarPopup {
                         verticalAlignment: Text.AlignVCenter
                         Layout.fillWidth: true
                     }
+
+                    Text {
+                        visible: !item.armed
+                        text: String.fromCharCode(item.modelData.shortcut)   // Qt.Key_L etc. match ASCII
+                        color: Theme.colors.foregroundAlt
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize * 0.75
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
 
                 MouseArea {
@@ -161,9 +192,57 @@ BarPopup {
 
                     anchors.fill: parent
                     hoverEnabled: true
+                    onEntered: root.currentIndex = item.index
                     onClicked: root.activate(item.modelData.key)
                 }
             }
+        }
+    }
+
+    onKeyPressed: event => {
+        // Leave Ctrl/Alt/Meta combos to the rest of the system.
+        if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) {
+            event.accepted = false;
+            return;
+        }
+        event.accepted = true;
+
+        switch (event.key) {
+        case Qt.Key_Down:
+        case Qt.Key_J:
+        case Qt.Key_Tab:
+            root.move(+1);
+            break;
+        case Qt.Key_Up:
+        case Qt.Key_K:
+        case Qt.Key_Backtab:
+            root.move(-1);
+            break;
+        case Qt.Key_Home:
+            root.currentIndex = 0;
+            root.armedKey = "";
+            break;
+        case Qt.Key_End:
+            root.currentIndex = root.entries.length - 1;
+            root.armedKey = "";
+            break;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_Space:
+            if (root.currentIndex >= 0)
+                root.activate(root.entries[root.currentIndex].key);
+            break;
+        default:
+        {
+            // Mnemonic letters: select the entry and arm it (second press confirms).
+            const i = root.entries.findIndex(e => e.shortcut === event.key);
+            if (i >= 0) {
+                root.currentIndex = i;
+                root.activate(root.entries[i].key);
+            } else {
+                event.accepted = false;   // let Escape etc. reach BarPopup
+            }
+        }
         }
     }
 }
