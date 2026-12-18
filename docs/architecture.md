@@ -42,7 +42,7 @@ src/
   compositor/             Hyprland integration
   ipc/                    shell-side socket server and the wire protocol
   shell/                  LayerShell helper (wlr-layer-shell via LayerShellQt)
-  system/                 Audio, Brightness, PowerActions
+  system/                 Audio, Brightness, Network, PowerActions
 qml/
   Shell.qml               root: one Bar per screen
   Theme.qml               design tokens (singleton)
@@ -54,7 +54,7 @@ qml/
 
 `CMakeLists.txt` defines one executable, `astra`, and one QML module.
 
-- **Dependencies:** Qt 6.5+ (Core, Gui, Network, Qml, Quick), LayerShellQt, and toml++ 3.5.1. toml++ comes from the system if found, otherwise it is fetched with `FetchContent` at configure time.
+- **Dependencies:** Qt 6.5+ (Core, Gui, Network, Qml, Quick), LayerShellQt, KF6 NetworkManagerQt, and toml++ 3.5.1. toml++ comes from the system if found, otherwise it is fetched with `FetchContent` at configure time.
 - **QML module:** `qt_add_qml_module(astra URI Astraeus ...)`. Both the C++ classes that carry `QML_ELEMENT` and every `.qml` file are listed explicitly in `SOURCES` and `QML_FILES`. **A new QML file or a new QML-exposed C++ class must be added to this list**, or it will not be part of the module.
 - **Plain sources:** `main.cpp`, `cli/*.cpp` and `core/Log.cpp` are compiled as ordinary sources and are not exposed to QML.
 - **Singletons in QML:** `Theme.qml` is marked with `QT_QML_SINGLETON_TYPE` so that `pragma Singleton` takes effect.
@@ -116,6 +116,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 | `Config` | QML engine, on first use | default singleton construction |
 | `Audio` | QML engine, on first use | default singleton construction |
 | `Brightness` | QML engine, on first use | default singleton construction |
+| `Network` | QML engine, on first use | default singleton construction |
 | `LayerShell` | QML engine, on first use | default singleton construction (all methods are `static`) |
 | `PowerActions` | QML engine, on first use | default singleton construction (all methods are `static`) |
 | `Theme` | QML engine | `pragma Singleton` in `Theme.qml` |
@@ -141,7 +142,7 @@ Reads `$XDG_CONFIG_HOME/astraeus/config.toml` (default `~/.config/astraeus/confi
 
 `log::init()` installs a Qt message handler, so everything is captured: `qCDebug` and friends, Qt's own warnings, and QML `console.log`.
 
-- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.audio`. Use them as `qCWarning(log::lcHyprland) << ...`.
+- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.audio`, `astra.network`. Use them as `qCWarning(log::lcHyprland) << ...`.
 - **Sinks:** stderr (colored when it is a TTY and `NO_COLOR` is unset) and `$XDG_STATE_HOME/astraeus/astraeus.log`.
 - **Rotation:** checked once at startup. A file over 5 MiB becomes `astraeus.log.1`, replacing any older backup.
 - **Level:** `ASTRA_LOG_LEVEL` (`debug`, `info`, `warning`, `critical`), default `info`. `tools/run.sh` sets it to `debug`.
@@ -216,6 +217,17 @@ Controls the default sink by shelling out to PipeWire/WirePlumber tools.
 
 Backlight and keyboard backlight control, based on devices under `/sys/class/backlight` and `/sys/class/leds`. It exposes `hasBacklight`, `brightnessPercent`, `brightnessValue` (0 to 1) and the keyboard equivalents. A `QFileSystemWatcher` follows external changes to the backlight, and writes are debounced by timers so dragging a slider does not hammer sysfs. See the header for the full property list.
 
+### Network (`src/system/Network.*`)
+
+Shows the primary Wi-Fi or Ethernet link, using NetworkManager over D-Bus through NetworkManagerQt (`KF6::NetworkManagerQt`). Unlike `Audio`, there are no subprocesses and no polling. NetworkManagerQt caches the daemon's state and emits signals, so a refresh only reads cached values.
+
+- **Choosing the link:** `pickConnection()` prefers the primary connection if it is wired or wireless and activated, then any activated wired or wireless connection, then one that is still activating. VPNs and bridges are skipped because they have no signal strength to show.
+- **Notifications:** the global `NetworkManager::notifier()` (status, connectivity, primary connection, active connections, wireless enabled, device added or removed, service appeared or gone) feeds `scheduleRefresh()`, a zero-interval single-shot timer, so a burst collapses into one `refresh()`.
+- **Per-link signals:** `track()` holds shared pointers to the active connection, its device and (for Wi-Fi) the active access point, and connects their change signals (state, IP config, bit rate, active access point, signal strength). When the active link changes, it disconnects the old ones and rebinds. The pointers are kept as members on purpose, because NetworkManagerQt drops its cached object when the last pointer goes away.
+- **Write:** `setWifiEnabled()` calls `NetworkManager::setWirelessEnabled()`. There is no optimistic update. NetworkManager answers with `wirelessEnabledChanged`, which drives the normal refresh. This goes through polkit.
+- **Apply pattern:** a single `apply()` template compares, assigns and emits only on change, instead of one `apply*` function per property.
+- **Properties:** `available` (false when the daemon is not running), `state` (`unavailable`, `disconnected`, `connecting`, `connected`), `type` (`wifi`, `ethernet`, `none`), `name`, `ssid`, `strength` (0 to 100), `frequency` (MHz), `linkSpeed` (Mbit/s), `interfaceName`, `ipAddress`, `gateway`, `connectivity` (`full`, `limited`, `portal`, `none`, `unknown`), `wifiEnabled`, `wifiSupported`. `connectivity` stays `unknown` unless connectivity checking is enabled in NetworkManager.
+
 ### PowerActions (`src/system/PowerActions.*`)
 
 Static `lock()`, `suspend()`, `logout()`, `reboot()` and `shutdown()`. Each one starts a **detached** process, so nothing blocks the shell and the child survives the shell exiting, which matters for logout.
@@ -235,7 +247,7 @@ LayerShell.configureBar(root, modelData.name, Theme.barHeight, Config.barPositio
 root.visible = true;
 ```
 
-A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume` and `BrightnessWidget` chained to its right. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
+A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume`, `BrightnessWidget` and `NetworkWidget` chained to its right. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
 
 ### Components
 
@@ -260,6 +272,7 @@ A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPos
 | `Clock` | `Config` | Uses `Config.barTimeFormat` |
 | `PowerWidget` + `PowerPopup` | `PowerActions` | Session actions |
 | `BrightnessWidget` + `BrightnessPopup` | `Brightness` | Backlight controls |
+| `NetworkWidget` + `NetworkPopup` | `Network` | Icon shows Wi-Fi signal strength or a wired plug, plus connecting, disconnected and Wi-Fi off states. Tinted with the warning color on limited connectivity or a captive portal. Popup shows connection name, status, SSID, signal, band, speed, interface, IP and gateway, with a Wi-Fi switch. Popup name is `network` |
 
 ## Popup lifecycle
 
@@ -283,7 +296,7 @@ astra toggle volume --monitor DP-1
   -> LayerShell.setKeyboardExclusive(popup, true)
 ```
 
-While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(event)` for everything else, so each popup defines its own keys (the volume popup supports arrows, `hjkl`, digits, `m` and `q`). If the popup loses focus, it dismisses itself.
+While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(event)` for everything else, so each popup defines its own keys (the volume popup supports arrows, `hjkl`, digits, `m` and `q`, the network popup supports `w` to toggle Wi-Fi and `q`). If the popup loses focus, it dismisses itself.
 
 **Animation and hiding:** the visible card is taller than the window by one corner radius, offset so the rounded corners on the bar side are clipped away and appear square. `progress` is animated with a `Behavior` (220 ms out, 160 ms back). The window is hidden only when `progress` reaches 0 and `open` is false, so the slide-back is never cut short.
 
