@@ -2,5 +2,5 @@
 <!-- What this PR does and why -->
 
 ## How I tested it
-<!-- e.g. wisp reload, toggled the widget, checked wisp log -->
+<!-- e.g. Ran astraeus, manually saw it changed, etc. -->
 
