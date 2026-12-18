@@ -9,6 +9,7 @@ BarWidget {
     popup: BrightnessPopup {
         icon: root.icon
     }
+    popupName: "brightness"
 
     icon: {
         return "brightness-high";
