@@ -5,9 +5,12 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <cstdio>
+#include <fcntl.h>
 #include <qcoreapplication.h>
 #include <qguiapplication.h>
 #include <qqmlapplicationengine.h>
+#include <unistd.h>
 
 #include "Version.hpp"
 #include "cli/Args.hpp"
@@ -55,6 +58,31 @@ int runShell(std::span<char *> args) {
     return code;
 }
 
+// Detach from the controlling terminal. Must run before any threads or Qt
+// objects exist, since fork() only duplicates the calling thread.
+bool daemonize() {
+    const pid_t pid = fork();
+    if (pid < 0) {
+        std::perror("astra: fork failed");
+        return false;
+    }
+    if (pid > 0) { _exit(0); } // parent: skip destructors and buffer flushes
+
+    if (setsid() < 0) {
+        std::perror("astra: setsid failed");
+        return false;
+    }
+
+    const int fd = open("/dev/null", O_RDWR);
+    if (fd >= 0) {
+        dup2(fd, STDIN_FILENO);
+        dup2(fd, STDOUT_FILENO);
+        dup2(fd, STDERR_FILENO);
+        if (fd > STDERR_FILENO) { close(fd); }
+    }
+    return true;
+}
+
 } // namespace
 
 int main(int argc, char *argv[]) {
@@ -67,6 +95,8 @@ int main(int argc, char *argv[]) {
 
     const astra::cli::Args args = astra::cli::parseArgs(arguments);
     if (args.early_exit) { return *args.early_exit; }
+
+    if (args.daemonize && !daemonize()) { return 1; }
 
     astra::log::init();
 

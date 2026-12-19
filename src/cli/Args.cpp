@@ -62,6 +62,10 @@ Args parseArgs(const QStringList &arguments) {
     const QCommandLineOption helpOption = parser.addHelpOption();
     const QCommandLineOption versionOption = parser.addVersionOption();
     parser.addPositionalArgument("command", "Command to run. Default to \"run\".", "[run|config]");
+
+    const QCommandLineOption daemonOption({"d", "daemon"}, "Detach from the terminal (only valid with run).");
+    parser.addOption(daemonOption);
+
     const QCommandLineOption monitorOption({"m", "monitor"}, "Monitor for open/close/toggle (default: focused).",
                                            "name");
     parser.addOption(monitorOption);
@@ -85,6 +89,8 @@ Args parseArgs(const QStringList &arguments) {
         args.early_exit = 0;
         return args;
     }
+
+    args.daemonize = parser.isSet(daemonOption);
 
     const QStringList positionals = parser.positionalArguments();
 
@@ -127,6 +133,11 @@ Args parseArgs(const QStringList &arguments) {
     } else {
         printErr("Unknown command: " + name);
         printErr("Try --help for usage.");
+        args.early_exit = 1;
+        return args;
+    }
+    if (args.daemonize && args.command != Command::Run) {
+        printErr("-d/--daemon can only be used with the run command");
         args.early_exit = 1;
         return args;
     }
