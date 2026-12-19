@@ -12,7 +12,8 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Network Qml Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Gui Network Qml Quick)
+find_package(KF6NetworkManagerQt)
 find_package(LayerShellQt REQUIRED)
 
 # toml++, Use a system install if there is one, otherwise fetch it at configure time.
@@ -92,6 +93,8 @@ qt_add_qml_module(astra
         src/system/Audio.cpp
         src/system/Brightness.hpp
         src/system/Brightness.cpp
+        src/system/Network.hpp
+        src/system/Network.cpp
         src/system/PowerActions.hpp
         src/system/PowerActions.cpp
     QML_FILES
@@ -101,6 +104,8 @@ qt_add_qml_module(astra
         qml/Bar/Brightness/BrightnessWidget.qml
         qml/Bar/Brightness/BrightnessPopup.qml
         qml/Bar/Clock/Clock.qml
+        qml/Bar/Network/NetworkWidget.qml
+        qml/Bar/Network/NetworkPopup.qml
         qml/Bar/Power/PowerWidget.qml
         qml/Bar/Power/PowerPopup.qml
         qml/Bar/Volume/Volume.qml
@@ -113,10 +118,12 @@ qt_add_qml_module(astra
 
 target_link_libraries(astra PRIVATE
     Qt6::Core
+    Qt6::DBus
     Qt6::Gui
     Qt6::Network
     Qt6::Qml
     Qt6::Quick
+    KF6::NetworkManagerQt
     LayerShellQt::Interface
     tomlplusplus::tomlplusplus
 )
