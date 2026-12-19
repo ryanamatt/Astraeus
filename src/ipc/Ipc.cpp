@@ -19,7 +19,7 @@
 #include <qlocalsocket.h>
 #include <qobject.h>
 
-#include "compositor/Hyprland.hpp"
+#include "compositor/Compositor.hpp"
 #include "core/Log.hpp"
 #include "ipc/Protocol.hpp"
 
@@ -41,8 +41,8 @@ bool screenExists(const QString &name) {
 // The monitor Hyprland says has focus. Falls back to the primary screen when Hyprland is not
 // available (or has not answered yet), so the command still does something sensible.
 QString defaultMonitor() {
-    if (const Hyprland *hyprland = Hyprland::instance(); hyprland != nullptr) {
-        const QString focused = hyprland->focusedMonitor();
+    if (const Compositor *compositor = Compositor::instance(); compositor != nullptr) {
+        const QString focused = compositor->focusedMonitor();
         if (screenExists(focused)) { return focused; }
     }
     const QScreen *screen = QGuiApplication::primaryScreen();
