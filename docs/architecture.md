@@ -2,7 +2,7 @@
 
 This document explains how Astraeus is put together: what the pieces are, how they talk to each other, and where to make changes. For installation, usage and configuration, see the [README](README.md).
 
-Astraeus is a Wayland desktop shell written in C++20 with Qt 6 and QML. It targets Hyprland on Arch Linux. A thin C++ backend talks to the system (Hyprland, PipeWire, sysfs, systemd-style session tools) and exposes state to a QML frontend that draws everything.
+Astraeus is a Wayland desktop shell written in C++20 with Qt 6 and QML. It targets Arch Linux and currently ships a Hyprland backend. Compositor support sits behind a small base class, so other compositors can be added without touching the QML or the rest of the C++. A thin C++ backend talks to the system (the compositor, PipeWire, sysfs, systemd-style session tools) and exposes state to a QML frontend that draws everything.
 
 ## Contents
 
@@ -23,9 +23,10 @@ Astraeus is a Wayland desktop shell written in C++20 with Qt 6 and QML. It targe
 The design rules that shape most of the code:
 
 - **State lives in C++, presentation lives in QML.** QML never shells out or parses anything. It reads properties and calls `Q_INVOKABLE` methods.
-- **The monitor name is the shared key.** Hyprland reports names like `DP-1`, which equal `QScreen::name()` under Wayland. The same string identifies a monitor in the Hyprland state, the per-screen bar windows, the IPC protocol and `LayerShell`. Nothing is hardcoded to a particular monitor.
+- **The monitor name is the shared key.** The compositor reports names like `DP-1`, which equal `QScreen::name()` under Wayland. The same string identifies a monitor in the compositor state, the per-screen bar windows, the IPC protocol and `LayerShell`. Nothing is hardcoded to a particular monitor.
+- **QML and shared C++ never name a specific compositor.** They talk to the abstract `Compositor` class. Everything that is specific to Hyprland (or any future compositor) lives in that compositor's own backend class.
 - **Every backend emits change signals only when a value really changed.** QML bindings are never woken for no-op updates.
-- **Bursts of events are coalesced.** Hyprland events, `pactl` events and file watcher events all go through a zero or short interval single-shot timer before triggering a refresh.
+- **Bursts of events are coalesced.** Compositor events, `pactl` events and file watcher events all go through a zero or short interval single-shot timer before triggering a refresh.
 
 ## Repository layout
 
@@ -39,7 +40,7 @@ src/
   main.cpp                entry point, picks run / config / popup mode
   cli/                    argument parsing and the non-shell commands
   core/                   Config (TOML) and Log (message handler)
-  compositor/             Hyprland integration
+  compositor/             Compositor base class, factory, and one class per backend (Hyprland)
   ipc/                    shell-side socket server and the wire protocol
   shell/                  LayerShell helper (wlr-layer-shell via LayerShellQt)
   system/                 Audio, Brightness, PowerActions
@@ -55,8 +56,8 @@ qml/
 `CMakeLists.txt` defines one executable, `astra`, and one QML module.
 
 - **Dependencies:** Qt 6.5+ (Core, Gui, Network, Qml, Quick), LayerShellQt, and toml++ 3.5.1. toml++ comes from the system if found, otherwise it is fetched with `FetchContent` at configure time.
-- **QML module:** `qt_add_qml_module(astra URI Astraeus ...)`. Both the C++ classes that carry `QML_ELEMENT` and every `.qml` file are listed explicitly in `SOURCES` and `QML_FILES`. **A new QML file or a new QML-exposed C++ class must be added to this list**, or it will not be part of the module.
-- **Plain sources:** `main.cpp`, `cli/*.cpp` and `core/Log.cpp` are compiled as ordinary sources and are not exposed to QML.
+- **QML module:** `qt_add_qml_module(astra URI Astraeus ...)`. Both the C++ classes that carry `QML_ELEMENT` and every `.qml` file are listed explicitly in `SOURCES` and `QML_FILES`. Of the compositor files, only `Compositor.hpp/.cpp` belong here, because only the base class is exposed to QML. **A new QML file or a new QML-exposed C++ class must be added to this list**, or it will not be part of the module.
+- **Plain sources:** `main.cpp`, `cli/*.cpp`, `core/Log.cpp`, `compositor/CompositorFactory.cpp` and each compositor backend (for example `compositor/Hyprland.cpp`) are compiled as ordinary sources and are not exposed to QML. AUTOMOC still processes their `Q_OBJECT` classes.
 - **Singletons in QML:** `Theme.qml` is marked with `QT_QML_SINGLETON_TYPE` so that `pragma Singleton` takes effect.
 - **Version header:** `cmake/GenerateVersionHeader.cmake` writes `build/generated/Version.hpp` (defining `ASTRA_VERSION`) from git. It runs once at configure time, so IDEs and clangd find the header, and again as the `astra_version` target on every build. The script only rewrites the file when the content changes, which avoids needless rebuilds.
 - **Defaults:** C++20 with extensions off, `compile_commands.json` exported, `Release` unless told otherwise (the `tools/build.sh` script defaults to `Debug` instead).
@@ -99,11 +100,11 @@ The order matters:
 
 1. Default `QT_QPA_PLATFORM` to `wayland` if unset.
 2. Create the `QGuiApplication` and set the icon theme (`breeze`).
-3. Construct `astra::Hyprland` and `astra::Ipc` as stack objects, then call `ipc.listen()`.
+3. Call `astra::createCompositor()` and keep the returned `std::unique_ptr<Compositor>` alive for the whole run. Then construct `astra::Ipc` as a stack object and call `ipc.listen()`.
 4. Create the `QQmlApplicationEngine`, exit with code 1 if the root object fails to create, and load `Astraeus/Shell`.
 5. Run the event loop.
 
-`Hyprland` and `Ipc` are built before the engine because they are *injected* into QML (see the next section) and because `Ipc` needs `Hyprland::instance()` from C++.
+The compositor and `Ipc` are built before the engine because they are *injected* into QML (see the next section) and because `Ipc` needs `Compositor::instance()` from C++. The compositor is declared before the engine so that it is destroyed after it.
 
 ## C++ to QML object model
 
@@ -111,7 +112,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 
 | Class | Created by | How QML gets it |
 | --- | --- | --- |
-| `Hyprland` | `main()` | static `create()` returns the existing instance and marks it `CppOwnership` |
+| `Compositor` (base type of the active backend) | `main()`, through `createCompositor()` | static `Compositor::create()` returns the existing instance and marks it `CppOwnership` |
 | `Ipc` | `main()` | same pattern |
 | `Config` | QML engine, on first use | default singleton construction |
 | `Audio` | QML engine, on first use | default singleton construction |
@@ -120,7 +121,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 | `PowerActions` | QML engine, on first use | default singleton construction (all methods are `static`) |
 | `Theme` | QML engine | `pragma Singleton` in `Theme.qml` |
 
-Why the split: `Hyprland` and `Ipc` must exist before QML loads and must be reachable from C++ (`Hyprland::instance()`, `Ipc::s_instance`). The rest are only ever needed by QML, so letting the engine own them is simplest. Because engine-created singletons are lazy, a service such as `Audio` only starts its subprocesses once a QML file first references it.
+Why the split: the compositor and `Ipc` must exist before QML loads and must be reachable from C++ (`Compositor::instance()`, `Ipc::s_instance`). The rest are only ever needed by QML, so letting the engine own them is simplest. Because engine-created singletons are lazy, a service such as `Audio` only starts its subprocesses once a QML file first references it.
 
 `LayerShell` and `PowerActions` have no state. They are singletons only so QML can call `LayerShell.configureBar(...)` as a namespaced function.
 
@@ -164,26 +165,61 @@ reply:   {"ok":true}   or   {"ok":false,"error":"..."}
 
 - `listen()` first probes the socket for 100 ms. If something answers, another shell owns it. If not, a stale socket file is removed and the server starts with `UserAccessOption`.
 - `handle()` validates the request in order: JSON shape, command, action, whether any target has registered yet (otherwise "the shell is still starting up"), whether the target is known (the error lists available targets), and whether the monitor exists.
-- If no monitor was given, `defaultMonitor()` uses the focused monitor from `Hyprland::instance()`, falling back to the primary screen.
+- If no monitor was given, `defaultMonitor()` uses the focused monitor from `Compositor::instance()`, falling back to the primary screen.
 - On success it emits `popupRequested(action, target, monitor)`. The monitor is always a real screen name by this point.
 - **Target registry.** Widgets with a popup call `Ipc.registerTarget(name)` when they complete. This is what lets the CLI reject typos with a useful message.
 
 **Client side (`PopupCommand`):** connects with a 1 s timeout, writes the request, waits up to 2 s for a reply line, prints the error to stderr and exits 1 on failure.
 
-### Hyprland (`src/compositor/Hyprland.*`)
+### Compositor abstraction (`src/compositor/`)
 
-Talks to Hyprland through two sockets under `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/`:
+All compositor specific code is isolated here. The rest of Astraeus only knows the abstract `Compositor` class.
+
+| File | Role |
+| --- | --- |
+| `Compositor.hpp/.cpp` | Abstract base class and QML singleton. Owns the state and the change signals |
+| `CompositorFactory.hpp/.cpp` | `createCompositor()` picks a backend from the environment |
+| `NullCompositor.hpp` | Fallback backend used when no supported compositor is detected |
+| `Hyprland.hpp/.cpp` | The Hyprland backend |
+
+**The contract.** `Compositor` exposes three read only properties, each with a change signal, plus one action:
+
+| Member | Shape |
+| --- | --- |
+| `name` | Human readable backend name, such as `Hyprland`. `None` for the fallback. Constant |
+| `workspaces` | `[{ id, name, monitor }, ...]`, sorted by id, containing only plain workspaces the user should see. Backends filter out special or hidden ones |
+| `activeWorkspaces` | `{ "DP-1": 2, "HDMI-A-1": 5 }` monitor name to active workspace id |
+| `focusedMonitor` | Name of the focused monitor, empty until known |
+| `switchToWorkspace(id)` | Pure virtual, `Q_INVOKABLE`. Switches to a workspace id taken from `workspaces` |
+
+A backend must implement `name()` and `switchToWorkspace()`, and must keep the three state properties current.
+
+**State ownership.** The base class owns the state. Backends never assign members or emit signals themselves. They call the protected helpers `applyWorkspaces()`, `applyActiveWorkspaces()` and `applyFocusedMonitor()`. Each one compares the new value with the old, assigns and emits only on a real change, and returns `true` when something changed so the backend can log it. This is the same apply pattern used elsewhere (see [Conventions](#conventions)), enforced in one place.
+
+**QML exposure.** `Compositor` is the QML singleton, registered with `QML_NAMED_ELEMENT(Compositor)` and `QML_SINGLETON`. Its static `create()` returns whichever backend `main()` built, so QML writes `Compositor.workspaces` and never learns which compositor is behind it. Concrete backends carry no QML macros.
+
+**Backend selection.** `createCompositor()` checks the environment and returns a `std::unique_ptr<Compositor>`. It never returns null:
+
+| Environment variable | Backend |
+| --- | --- |
+| `HYPRLAND_INSTANCE_SIGNATURE` | `Hyprland` |
+| none matched | `NullCompositor` (logs a warning, the shell runs with no workspaces) |
+
+A new backend adds one more check in this function.
+
+**Instance access.** The base constructor records the instance and the destructor clears it, so `Compositor::instance()` is available to C++ callers such as `Ipc`. It is null before `createCompositor()` has run.
+
+#### Hyprland backend (`Hyprland.*`)
+
+`Hyprland` is a `final` subclass of `Compositor`. It talks to Hyprland through two sockets under `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/`:
 
 - `.socket2.sock`: a long-lived event stream. Lines look like `EVENT>>data`. Only a fixed set of workspace and monitor events (`workspace`, `focusedmon`, `createworkspace`, `monitoradded`, and their `v2` variants and siblings) trigger work.
 - `.socket.sock`: request and reply. Hyprland answers one request per connection, so each request opens a fresh `QLocalSocket`, collects the reply until the peer closes, and hands parsed JSON to a callback. Invalid JSON is dropped rather than passed on, so a bad reply cannot wipe the current state.
 
-On a relevant event, `scheduleRefresh()` starts a zero-interval single-shot timer, so a burst collapses into one `refresh()`. A refresh sends `j/workspaces` and `j/monitors` and updates three properties:
+On a relevant event, `scheduleRefresh()` starts a zero-interval single-shot timer, so a burst collapses into one `refresh()`. A refresh sends `j/workspaces` and `j/monitors` and feeds the results to the base class helpers:
 
-| Property | Shape |
-| --- | --- |
-| `workspaces` | `[{ id, name, monitor }, ...]`, sorted by id, plain numbered workspaces only (named and `special:` workspaces are skipped) |
-| `activeWorkspaces` | `{ "DP-1": 2, "HDMI-A-1": 5 }` monitor name to active workspace id |
-| `focusedMonitor` | name of the focused monitor, empty until the first refresh |
+- `refreshWorkspaces()` keeps only plain numbered workspaces (named and `special:` workspaces have a name that differs from their id), sorts them by id and calls `applyWorkspaces()`. This filter is Hyprland specific, so it lives here and not in the base class.
+- `refreshMonitors()` builds the active workspace map and the focused monitor name, then calls `applyActiveWorkspaces()` and `applyFocusedMonitor()`.
 
 `switchToWorkspace(id)` sends a dispatch over `.socket.sock` using Hyprland's Lua dispatcher syntax, `hl.dsp.focus({ workspace = N })`. This is intentional: it requires a Hyprland version whose configuration and dispatch API is Lua-based. Hyprland then emits a `workspace` event, which drives the normal refresh, so the UI never updates itself optimistically here.
 
@@ -255,7 +291,7 @@ A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPos
 
 | Widget | Backend | Notes |
 | --- | --- | --- |
-| `Workspaces` | `Hyprland` | Repeater over `Hyprland.workspaces` filtered to this monitor, highlights `activeWorkspaces[monitorName]`, click calls `switchToWorkspace` |
+| `Workspaces` | `Compositor` | Repeater over `Compositor.workspaces` filtered to this monitor, highlights `Compositor.activeWorkspaces[monitorName]`, click calls `Compositor.switchToWorkspace` |
 | `Volume` + `VolumePopup` | `Audio` | Icon reflects level and mute state. Click toggles mute, scroll steps 5%, popup has a slider. Popup name is `volume` |
 | `Clock` | `Config` | Uses `Config.barTimeFormat` |
 | `PowerWidget` + `PowerPopup` | `PowerActions` | Session actions |
@@ -291,10 +327,10 @@ While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(e
 
 ## Conventions
 
-- **Namespaces:** `astra` for classes, `astra::cli`, `astra::log`, `astra::ipc` for the sub-areas.
+- **Namespaces:** `astra` for classes (including `Compositor` and its backends), `astra::cli`, `astra::log`, `astra::ipc` for the sub-areas.
 - **File header:** each source file starts with a comment giving its repo-relative path.
 - **QML exposure:** `QML_ELEMENT` plus `QML_SINGLETON` for services. `Q_PROPERTY` with a `NOTIFY` signal for state, `Q_INVOKABLE` for actions.
-- **Apply pattern:** setters such as `applyVolume`, `applyMuted` and `applyBar` compare before assigning and emit only on change.
+- **Apply pattern:** setters such as `applyVolume`, `applyMuted`, `applyBar` and the `Compositor::apply*` helpers compare before assigning and emit only on change.
 - **No blocking calls in the GUI thread** except in the short-lived CLI commands. Backends use `QProcess`, `QLocalSocket` and file watchers asynchronously.
 - **Logging:** one category per subsystem, `debug` for chatty traces, `warning` for degraded behavior. Missing tools and sockets degrade the feature instead of crashing the shell.
 - **Formatting and linting:** `.clang-format`, `.clang-tidy`, `.qmlformat.ini`, `.qmllint.ini` and `.pre-commit-config.yaml` define the style. Use the `just` recipes below.
@@ -314,7 +350,18 @@ While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(e
 2. Expose state with `Q_PROPERTY(... NOTIFY ...)` and actions with `Q_INVOKABLE`. Use an `apply*` helper to emit only on change.
 3. Add a logging category in `Log.hpp` and `Log.cpp`.
 4. List both files under `SOURCES` in `qt_add_qml_module`.
-5. If it needs to exist before QML loads or be reachable from C++, follow the `Hyprland` pattern: add a static `create()` and construct it in `runShell()` before the engine.
+5. If it needs to exist before QML loads or be reachable from C++, follow the `Compositor` pattern: add a static `create()` and construct it in `runShell()` before the engine.
+
+### Add a compositor backend
+
+1. Create `src/compositor/<Name>.hpp/.cpp` with a class that inherits from `Compositor`. Mark it `final`, add `Q_OBJECT`, and give it **no** `QML_ELEMENT` or `QML_SINGLETON`. Only the base class is exposed to QML.
+2. Override `name()` and `switchToWorkspace(int id)`.
+3. Connect to the compositor's IPC (socket, protocol or command line tool), and translate what it reports into the shapes in the [contract](#compositor-abstraction-srccompositor). Monitor names must equal `QScreen::name()`. Hide special or hidden workspaces so that `workspaces` only holds ones the user should see.
+4. Report state only through `applyWorkspaces()`, `applyActiveWorkspaces()` and `applyFocusedMonitor()`. Do not assign members or emit signals directly. Coalesce bursts of events with a short single-shot timer, as `Hyprland` does.
+5. Add a logging category in `Log.hpp` and `Log.cpp`.
+6. Add the `.cpp` file to `PROJECT_SOURCES` in `CMakeLists.txt`. It does not go in the QML module.
+7. Add a detection check to `createCompositor()` keyed on the compositor's environment variable (for example `SWAYSOCK` or `NIRI_SOCKET`).
+8. If the new compositor cannot honor part of the contract, for example because workspaces are positional per monitor, extend the base class rather than special casing the backend, and update this document.
 
 ### Add a config option
 

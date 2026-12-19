@@ -57,6 +57,9 @@ set(PROJECT_SOURCES
     src/cli/Args.cpp
     src/cli/ConfigCommand.cpp
     src/cli/PopupCommand.cpp
+    src/compositor/CompositorFactory.cpp
+    src/compositor/NullCompositor.hpp
+    src/compositor/Hyprland.cpp
     src/core/Log.cpp
 )
 
@@ -79,8 +82,8 @@ qt_add_qml_module(astra
     SOURCES
         src/core/Config.hpp
         src/core/Config.cpp
-        src/compositor/Hyprland.hpp
-        src/compositor/Hyprland.cpp
+        src/compositor/Compositor.hpp
+        src/compositor/Compositor.cpp
         src/ipc/Ipc.hpp
         src/ipc/Ipc.cpp
         src/shell/LayerShell.hpp

@@ -9,11 +9,12 @@
 #include <qguiapplication.h>
 #include <qqmlapplicationengine.h>
 
+#include "CompositorFactory.hpp"
 #include "Version.hpp"
 #include "cli/Args.hpp"
 #include "cli/ConfigCommand.hpp"
 #include "cli/PopupCommand.hpp"
-#include "compositor/Hyprland.hpp"
+#include "compositor/Compositor.hpp"
 #include "core/Log.hpp"
 #include "ipc/Ipc.hpp"
 
@@ -34,7 +35,7 @@ int runShell(std::span<char *> args) {
 
     QIcon::setThemeName("breeze");
 
-    astra::Hyprland hyprland(nullptr);
+    const auto compositor = astra::createCompositor();
     astra::Ipc ipc(nullptr);
     ipc.listen();
 
