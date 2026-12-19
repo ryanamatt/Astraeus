@@ -82,4 +82,12 @@ Window {
         anchors.verticalCenter: parent.verticalCenter
         monitorName: root.modelData.name
     }
+
+    NetworkWidget {
+        id: networkWidget
+        anchors.left: brightnessWidget.right
+        anchors.leftMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
+    }
 }
