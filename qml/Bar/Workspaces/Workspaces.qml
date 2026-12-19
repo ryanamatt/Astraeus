@@ -11,12 +11,12 @@ import QtQuick.Layouts
 BarWidget {
     id: root
 
-    readonly property int activeId: Hyprland.activeWorkspaces[monitorName] ?? -1
+    readonly property int activeId: Compositor.activeWorkspaces[monitorName] ?? -1
 
     spacing: Theme.workspaceSpacing
 
     Repeater {
-        model: Hyprland.workspaces.filter(ws => ws.monitor === root.monitorName)
+        model: Compositor.workspaces.filter(ws => ws.monitor === root.monitorName)
 
         delegate: Rectangle {
             id: delegate
@@ -53,7 +53,7 @@ BarWidget {
             TapHandler {
                 id: tap
 
-                onTapped: Hyprland.switchToWorkspace(delegate.modelData.id)
+                onTapped: Compositor.switchToWorkspace(delegate.modelData.id)
             }
         }
     }
