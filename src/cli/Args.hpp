@@ -15,6 +15,8 @@ enum class ConfigCommand : std::uint8_t { None, Open, Validate };
 struct Args {
     Command command = Command::Run;
 
+    bool daemonize = false; // -d: detach from the terminal and keep running
+
     ConfigCommand configCommand = ConfigCommand::None;
 
     // Command::Popup
