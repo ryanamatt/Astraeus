@@ -51,7 +51,10 @@ Window {
         if (!visible) {
             // The bar spans the whole screen width, so window coords == screen coords
             const p = anchor.mapToItem(null, 0, 0);
-            const left = Math.max(0, Math.round(p.x + anchor.width / 2 - width / 2));
+            const centered = Math.round(p.x + anchor.width / 2 - width / 2);
+            // Wide popups under a widget at the right edge would run off screen, so clamp them.
+            const screenWidth = anchor.Window.window ? anchor.Window.window.width : Infinity;
+            const left = Math.max(0, Math.min(centered, screenWidth - width - Theme.barPadding));
             LayerShell.placePopup(root, Config.barPosition, left, Theme.barHeight);
         }
     }
