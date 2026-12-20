@@ -43,7 +43,7 @@ src/
   compositor/             Compositor base class, factory, and one class per backend (Hyprland)
   ipc/                    shell-side socket server and the wire protocol
   shell/                  LayerShell helper (wlr-layer-shell via LayerShellQt)
-  system/                 Audio, Brightness, Network, PowerActions
+  system/                 Audio, Brightness, Network, Notifications, PowerActions
 qml/
   Shell.qml               root: one Bar per screen
   Theme.qml               design tokens (singleton)
@@ -118,6 +118,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 | `Audio` | QML engine, on first use | default singleton construction |
 | `Brightness` | QML engine, on first use | default singleton construction |
 | `Network` | QML engine, on first use | default singleton construction |
+| `Notifications` | QML engine, on first use | default singleton construction |
 | `LayerShell` | QML engine, on first use | default singleton construction (all methods are `static`) |
 | `PowerActions` | QML engine, on first use | default singleton construction (all methods are `static`) |
 | `Theme` | QML engine | `pragma Singleton` in `Theme.qml` |
@@ -143,7 +144,7 @@ Reads `$XDG_CONFIG_HOME/astraeus/config.toml` (default `~/.config/astraeus/confi
 
 `log::init()` installs a Qt message handler, so everything is captured: `qCDebug` and friends, Qt's own warnings, and QML `console.log`.
 
-- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.audio`, `astra.network`. Use them as `qCWarning(log::lcHyprland) << ...`.
+- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.audio`, `astra.network`, `astra.notifications`. Use them as `qCWarning(log::lcHyprland) << ...`.
 - **Sinks:** stderr (colored when it is a TTY and `NO_COLOR` is unset) and `$XDG_STATE_HOME/astraeus/astraeus.log`.
 - **Rotation:** checked once at startup. A file over 5 MiB becomes `astraeus.log.1`, replacing any older backup.
 - **Level:** `ASTRA_LOG_LEVEL` (`debug`, `info`, `warning`, `critical`), default `info`. `tools/run.sh` sets it to `debug`.
@@ -236,6 +237,8 @@ A QML-facing wrapper over `LayerShellQt::Window` that turns an ordinary QML `Win
 | `setBarPosition(window, position)` | re-anchor an existing bar, safe while visible |
 | `configurePopup(window, screen)` | scope `astraeus-popup`, layer Overlay, exclusive zone `-1` so margins count from the screen edge |
 | `placePopup(window, position, left, offset)` | anchor to the bar edge plus left, set margins (`left` from the screen edge, `offset` from the bar edge) |
+| `configureToasts(window, screen)` | scope `astraeus-toast`, layer Overlay, exclusive zone `-1`, no keyboard |
+| `placeToasts(window, position, offset, rightMargin)` | anchor to the bar edge plus the right screen edge, `offset` from the bar edge |
 | `setKeyboardExclusive(window, bool)` | grab or release the keyboard |
 
 **Hard constraint:** the layer-shell role cannot change after a window has been shown. This is why both `Bar` and `BarPopup` start with `visible: false` and are configured before first show.
@@ -264,6 +267,19 @@ Shows the primary Wi-Fi or Ethernet link, using NetworkManager over D-Bus throug
 - **Apply pattern:** a single `apply()` template compares, assigns and emits only on change, instead of one `apply*` function per property.
 - **Properties:** `available` (false when the daemon is not running), `state` (`unavailable`, `disconnected`, `connecting`, `connected`), `type` (`wifi`, `ethernet`, `none`), `name`, `ssid`, `strength` (0 to 100), `frequency` (MHz), `linkSpeed` (Mbit/s), `interfaceName`, `ipAddress`, `gateway`, `connectivity` (`full`, `limited`, `portal`, `none`, `unknown`), `wifiEnabled`, `wifiSupported`. `connectivity` stays `unknown` unless connectivity checking is enabled in NetworkManager.
 
+### Notifications (`src/system/Notifications.*`)
+
+The shell is the notification daemon. It claims `org.freedesktop.Notifications` on the session bus and implements the Desktop Notifications spec (1.2), so `notify-send`, browsers and chat apps talk to it directly. If another daemon (dunst, mako, swaync) already owns the name, `available` is false, a warning is logged and the popup says so. Stop the other daemon first.
+
+- **Wire side:** a private `NotificationsAdaptor` (a `QDBusAbstractAdaptor` in `Notifications.cpp`) exports `GetCapabilities`, `Notify`, `CloseNotification`, `GetServerInformation` and the `NotificationClosed` / `ActionInvoked` signals. It only forwards to `Notifications`, which holds all the logic and is the QML singleton.
+- **State:** `notifications` is the list of uncleared notifications (newest first, capped at 100). `toasts` is the subset currently on screen (at most 4, older ones stay in the list). Both are `QVariantList`s of maps (see the header for the fields), rebuilt on change.
+- **Toasts:** a toast ends after `expire_timeout` (5 s when the sender gives -1). Critical urgency and a timeout of 0 never expire by themselves. Expiry only hides the toast, the notification stays in the list until the user clears it, so no `NotificationClosed` is sent for it. `holdToast()` pauses the timer while the pointer is on a toast.
+- **Do Not Disturb:** `doNotDisturb` stores new notifications without showing a toast, and clears the toasts on screen when it is switched on. It is not saved across restarts.
+- **Replace and close:** `replaces_id` keeps the id and moves the notification to the top. `dismiss()` and `clearAll()` report reason 2 (dismissed), `CloseNotification` reason 3, and a transient notification that is removed after its toast reason 1. Invoking an action emits `ActionInvoked` and then closes the notification unless the sender set the `resident` hint.
+- **Hints used:** `urgency`, `transient`, `resident`, `image-path`, `desktop-entry` (icon fallback). Other hints, including `image-data`, are ignored.
+- **Markup:** bodies are reduced to `<b>`, `<i>`, `<u>` and line breaks before they reach QML, so a sender cannot make the shell load images or follow links.
+- **Properties:** `notifications`, `toasts`, `count`, `doNotDisturb`, `available`.
+
 ### PowerActions (`src/system/PowerActions.*`)
 
 Static `lock()`, `suspend()`, `logout()`, `reboot()` and `shutdown()`. Each one starts a **detached** process, so nothing blocks the shell and the child survives the shell exiting, which matters for logout.
@@ -283,7 +299,7 @@ LayerShell.configureBar(root, modelData.name, Theme.barHeight, Config.barPositio
 root.visible = true;
 ```
 
-A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume`, `BrightnessWidget` and `NetworkWidget` chained to its right. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
+A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume`, `BrightnessWidget` and `NetworkWidget` chained to its right, and `NotificationWidget` anchored to the far right. Each bar also declares a `NotificationToasts` window, see below. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
 
 ### Components
 
@@ -308,6 +324,7 @@ A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPos
 | `Clock` | `Config` | Uses `Config.barTimeFormat` |
 | `PowerWidget` + `PowerPopup` | `PowerActions` | Session actions |
 | `BrightnessWidget` + `BrightnessPopup` | `Brightness` | Backlight controls |
+| `NotificationWidget` + `NotificationPopup` | `Notifications` | Bell icon with the number of uncleared notifications. Click toggles Do Not Disturb. The popup lists the notifications (`NotificationCard`) with a Do Not Disturb switch and a Clear all button. Popup name is `notifications`. Keys in the CLI mode: `d` Do Not Disturb, `c` clear all, `j`/`k` scroll, `q` close |
 | `NetworkWidget` + `NetworkPopup` | `Network` | Icon shows Wi-Fi signal strength or a wired plug, plus connecting, disconnected and Wi-Fi off states. Tinted with the warning color on limited connectivity or a captive portal. Popup shows connection name, status, SSID, signal, band, speed, interface, IP and gateway, with a Wi-Fi switch. Popup name is `network` |
 
 ## Popup lifecycle
@@ -336,7 +353,9 @@ While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(e
 
 **Animation and hiding:** the visible card is taller than the window by one corner radius, offset so the rounded corners on the bar side are clipped away and appear square. `progress` is animated with a `Behavior` (220 ms out, 160 ms back). The window is hidden only when `progress` reaches 0 and `open` is false, so the slide-back is never cut short.
 
-**Coordinates:** the bar spans the full screen width, so the widget's position in bar window coordinates equals its position in screen coordinates, which is what `placePopup` needs for `left`.
+**Coordinates:** the bar spans the full screen width, so the widget's position in bar window coordinates equals its position in screen coordinates, which is what `placePopup` needs for `left`. `prepare()` clamps `left` so a wide popup under a widget at the right edge stays on screen.
+
+**Toasts** are not a `BarPopup`. `NotificationToasts` is its own layer-shell overlay window (declared once per bar), anchored under the bar's right end and exactly as tall as the stack of `NotificationCard`s, so it never covers clicks elsewhere. It is only visible while `Notifications.toasts` is not empty, and only on the focused monitor.
 
 ## Conventions
 

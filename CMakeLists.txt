@@ -95,6 +95,8 @@ qt_add_qml_module(astra
         src/system/Brightness.cpp
         src/system/Network.hpp
         src/system/Network.cpp
+        src/system/Notifications.hpp
+        src/system/Notifications.cpp
         src/system/PowerActions.hpp
         src/system/PowerActions.cpp
     QML_FILES
@@ -106,6 +108,10 @@ qt_add_qml_module(astra
         qml/Bar/Clock/Clock.qml
         qml/Bar/Network/NetworkWidget.qml
         qml/Bar/Network/NetworkPopup.qml
+        qml/Bar/Notifications/NotificationCard.qml
+        qml/Bar/Notifications/NotificationPopup.qml
+        qml/Bar/Notifications/NotificationToasts.qml
+        qml/Bar/Notifications/NotificationWidget.qml
         qml/Bar/Power/PowerWidget.qml
         qml/Bar/Power/PowerPopup.qml
         qml/Bar/Volume/Volume.qml
@@ -127,4 +133,3 @@ target_link_libraries(astra PRIVATE
     LayerShellQt::Interface
     tomlplusplus::tomlplusplus
 )
-

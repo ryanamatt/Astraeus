@@ -90,4 +90,16 @@ Window {
         anchors.verticalCenter: parent.verticalCenter
         monitorName: root.modelData.name
     }
+
+    NotificationWidget {
+        id: notificationWidget
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
+    }
+
+    NotificationToasts {
+        monitorName: root.modelData.name
+    }
 }

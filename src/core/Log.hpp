@@ -18,6 +18,7 @@ Q_DECLARE_LOGGING_CATEGORY(lcHyprland)
 Q_DECLARE_LOGGING_CATEGORY(lcLayerShell)
 Q_DECLARE_LOGGING_CATEGORY(lcAudio);
 Q_DECLARE_LOGGING_CATEGORY(lcNetwork)
+Q_DECLARE_LOGGING_CATEGORY(lcNotifications)
 
 // Installs a Qt message handler that writes every message (qDebug, qWarning, QML console.log, Qt's
 // own warnings, ...) to stderr and to the log file. Safe to call before QGuiApplication exists.
