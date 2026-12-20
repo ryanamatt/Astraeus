@@ -1,5 +1,7 @@
 // qml/Bar/Notifications/NotificationCard.qml
 
+pragma ComponentBehavior: Bound
+
 import Astraeus
 import QtQuick
 import QtQuick.Controls.impl

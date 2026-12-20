@@ -1,5 +1,7 @@
 // qml/Bar/Notifications/NotificationToasts.qml
 
+pragma ComponentBehavior: Bound
+
 import Astraeus
 import QtQuick
 

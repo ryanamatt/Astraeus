@@ -61,6 +61,7 @@ public:
     Q_INVOKABLE void toggleDoNotDisturb() { setDoNotDisturb(!m_doNotDisturb); }
 
     // ----- Called by the D-Bus adaptor (not part of the QML API) -----
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     uint notify(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary,
                 const QString &body, const QStringList &actions, const QVariantMap &hints, int expireTimeout);
     void closeFromBus(uint id);

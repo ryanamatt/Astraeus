@@ -43,7 +43,7 @@ QString sanitizeBody(QString body) {
 
 // Icon order from the spec: image-path hint, then app_icon, then the desktop entry name.
 QString resolveIcon(const QString &appIcon, const QVariantMap &hints) {
-    const QString imagePath = hints.value(QStringLiteral("image-path")).toString();
+    QString imagePath = hints.value(QStringLiteral("image-path")).toString();
     if (!imagePath.isEmpty()) { return imagePath; }
     if (!appIcon.isEmpty()) { return appIcon; }
     return hints.value(QStringLiteral("desktop-entry")).toString();
@@ -61,7 +61,7 @@ public:
     explicit NotificationsAdaptor(Notifications *owner) : QDBusAbstractAdaptor(owner), m_owner(owner) {}
 
 public slots:
-    QStringList GetCapabilities() { return Notifications::capabilities(); }
+    static QStringList GetCapabilities() { return Notifications::capabilities(); }
 
     uint Notify(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary,
                 const QString &body, const QStringList &actions, const QVariantMap &hints, int expireTimeout) {
@@ -71,7 +71,8 @@ public slots:
     void CloseNotification(uint id) { m_owner->closeFromBus(id); }
 
     // Non-const reference parameters are the "out" arguments, the return value is the name.
-    QString GetServerInformation(QString &vendor, QString &version, QString &specVersion) {
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    static QString GetServerInformation(QString &vendor, QString &version, QString &specVersion) {
         vendor = QStringLiteral("astraeus");
         version = QString::fromUtf8(ASTRA_VERSION);
         specVersion = QStringLiteral("1.2");
@@ -79,8 +80,11 @@ public slots:
     }
 
 signals:
+    // moc names the generated definitions _t1, _t2
+    // NOLINTBEGIN(readability-inconsistent-declaration-parameter-name)
     void NotificationClosed(uint id, uint reason);
     void ActionInvoked(uint id, const QString &actionKey);
+    // NOLINTEND(readability-inconsistent-declaration-parameter-name)
 
 private:
     Notifications *m_owner;
@@ -113,8 +117,10 @@ Notifications::Notifications(QObject *parent) : QObject(parent) {
 }
 
 QStringList Notifications::capabilities() {
-    return {QStringLiteral("body"), QStringLiteral("body-markup"), QStringLiteral("actions"),
-            QStringLiteral("icon-static"), QStringLiteral("persistence")};
+    return {
+        QStringLiteral("body"),        QStringLiteral("body-markup"), QStringLiteral("actions"),
+        QStringLiteral("icon-static"), QStringLiteral("persistence"),
+    };
 }
 
 // ----- Queries -----
@@ -171,6 +177,7 @@ int Notifications::toastDurationMs(const Entry &entry) {
 
 // ----- Incoming -----
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 uint Notifications::notify(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary,
                            const QString &body, const QStringList &actions, const QVariantMap &hints,
                            int expireTimeout) {
