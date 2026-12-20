@@ -114,34 +114,10 @@ BarPopup {
                     Layout.fillWidth: true
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 36
-                    Layout.preferredHeight: 20
-                    radius: height / 2
-                    color: Notifications.doNotDisturb ? Theme.colors.accent : Theme.colors.overlay
-
-                    Rectangle {
-                        width: 14
-                        height: 14
-                        radius: 7
-                        y: 3
-                        x: Notifications.doNotDisturb ? parent.width - width - 3 : 3
-                        color: Notifications.doNotDisturb ? Theme.colors.onTopAccent : Theme.colors.foregroundAlt
-
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: 120
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
+                ToggleButton {
+                    condition: Notifications.doNotDisturb
+                    onToggled: Notifications.toggleDoNotDisturb()
                 }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Notifications.toggleDoNotDisturb()
             }
         }
 

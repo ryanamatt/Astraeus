@@ -120,6 +120,7 @@ qt_add_qml_module(astra
         qml/Components/BarPopup.qml
         qml/Components/BarWidget.qml
         qml/Components/HorizontalSlider.qml
+        qml/Components/Buttons/ToggleButton.qml
 )
 
 target_link_libraries(astra PRIVATE
