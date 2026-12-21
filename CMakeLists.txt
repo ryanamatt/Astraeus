@@ -90,6 +90,8 @@ qt_add_qml_module(astra_lib
         src/ipc/Ipc.cpp
         src/shell/LayerShell.hpp
         src/shell/LayerShell.cpp
+        src/system/AppLibrary.hpp
+        src/system/AppLibrary.cpp
         src/system/Audio.hpp
         src/system/Audio.cpp
         src/system/Brightness.hpp
@@ -118,6 +120,7 @@ qt_add_qml_module(astra_lib
         qml/Bar/Volume/Volume.qml
         qml/Bar/Volume/VolumePopup.qml
         qml/Bar/Workspaces/Workspaces.qml
+        qml/Launcher/AppLauncher.qml
         qml/Components/BarPopup.qml
         qml/Components/BarWidget.qml
         qml/Components/HorizontalSlider.qml

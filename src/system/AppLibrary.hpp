@@ -49,7 +49,7 @@ private:
     };
 
     void loadUsage();
-    void saveUsage();
+    void saveUsage() const;
     [[nodiscard]] double frequency(const QString &id, qint64 now) const;
     [[nodiscard]] static int matchScore(const App &app, const QString &needle);
 
