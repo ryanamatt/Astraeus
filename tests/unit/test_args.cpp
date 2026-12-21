@@ -120,7 +120,7 @@ private slots:
         const Args args = parse(arguments);
 
         QVERIFY(args.early_exit.has_value());
-        QCOMPARE(*args.early_exit, code);
+        QCOMPARE(args.early_exit, std::optional{code});
     }
 };
 
