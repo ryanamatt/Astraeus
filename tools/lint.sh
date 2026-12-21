@@ -63,7 +63,7 @@ if [[ ${#paths[@]} -eq 0 ]]; then
         echo "Error: 'src' directory not found." >&2
         exit 1
     fi
-    paths=(src)
+    paths=(src tests)
 fi
 
 # Expand the given paths into a de-duplicated list of .cpp/.hpp files.

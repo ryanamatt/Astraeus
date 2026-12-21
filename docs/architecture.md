@@ -31,7 +31,7 @@ The design rules that shape most of the code:
 ## Repository layout
 
 ```
-CMakeLists.txt            single target `astra`, one QML module
+CMakeLists.txt            `astra_lib` (static, with the QML module) and `astra`
 cmake/
   GenerateVersionHeader.cmake   writes Version.hpp from git
 justfile                  developer task runner
@@ -53,10 +53,10 @@ qml/
 
 ## Build system
 
-`CMakeLists.txt` defines one executable, `astra`, and one QML module.
+`CMakeLists.txt` defines a static library, `astra_lib`, which holds everything except `main.cpp` (including the one QML module), and the executable `astra`, which links it. Tests in `tests/` link the same library.
 
 - **Dependencies:** Qt 6.5+ (Core, Gui, Network, Qml, Quick), LayerShellQt, KF6 NetworkManagerQt, and toml++ 3.5.1. toml++ comes from the system if found, otherwise it is fetched with `FetchContent` at configure time.
-- **QML module:** `qt_add_qml_module(astra URI Astraeus ...)`. Both the C++ classes that carry `QML_ELEMENT` and every `.qml` file are listed explicitly in `SOURCES` and `QML_FILES`. Of the compositor files, only `Compositor.hpp/.cpp` belong here, because only the base class is exposed to QML. **A new QML file or a new QML-exposed C++ class must be added to this list**, or it will not be part of the module.
+- **QML module:** `qt_add_qml_module(astra_lib URI Astraeus ...)`. Both the C++ classes that carry `QML_ELEMENT` and every `.qml` file are listed explicitly in `SOURCES` and `QML_FILES`. Of the compositor files, only `Compositor.hpp/.cpp` belong here, because only the base class is exposed to QML. **A new QML file or a new QML-exposed C++ class must be added to this list**, or it will not be part of the module.
 - **Plain sources:** `main.cpp`, `cli/*.cpp`, `core/Log.cpp`, `compositor/CompositorFactory.cpp` and each compositor backend (for example `compositor/Hyprland.cpp`) are compiled as ordinary sources and are not exposed to QML. AUTOMOC still processes their `Q_OBJECT` classes. 
 - **Singletons in QML:** `Theme.qml` is marked with `QT_QML_SINGLETON_TYPE` so that `pragma Singleton` takes effect.
 - **Version header:** `cmake/GenerateVersionHeader.cmake` writes `build/generated/Version.hpp` (defining `ASTRA_VERSION`) from git. It runs once at configure time, so IDEs and clangd find the header, and again as the `astra_version` target on every build. The script only rewrites the file when the content changes, which avoids needless rebuilds.
@@ -422,6 +422,7 @@ The `justfile` wraps the scripts in `tools/`:
 | `just dev [args]` | build, then run |
 | `just format [--check]` | clang-format |
 | `just lint` / `just lint-only` | clang-tidy (with or without building first) |
+| `just test [ctest args]` | build, then run the tests |
 | `just qml-format [--check]` | qmlformat |
 | `just qml-lint` / `just qml-lint-only` | qmllint |
 | `just lint-all` | clang-tidy and qmllint |

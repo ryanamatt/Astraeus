@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <QtQml/qqmlextensionplugin.h>
 #include <cstdio>
 #include <fcntl.h>
 #include <qcoreapplication.h>
@@ -20,6 +21,8 @@
 #include "compositor/Compositor.hpp"
 #include "core/Log.hpp"
 #include "ipc/Ipc.hpp"
+
+Q_IMPORT_QML_PLUGIN(AstraeusPlugin)
 
 namespace {
 

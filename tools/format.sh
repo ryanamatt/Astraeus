@@ -30,12 +30,12 @@ fi
 
 if [[ "${MODE}" == "check" ]]; then
     echo "Checking formatting under src/..."
-    find src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 \
+    find src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 \
         | xargs -0 clang-format --dry-run --Werror
     echo "Formatting OK."
 else
     echo "Running clang-format on files under src/..."
-    find src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 \
+    find src tests -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 \
         | xargs -0 clang-format -i
     echo "Formatting complete."
 fi
