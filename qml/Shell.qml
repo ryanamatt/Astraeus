@@ -4,9 +4,22 @@ import Astraeus
 import QtQml
 import QtQuick
 
-// One bar per screen. Instantiator follows monitors being added or removed.
-Instantiator {
-    model: Application.screens
+QtObject {
+    // One bar per screen. Instantiator follows monitors being added or removed.
+    property Instantiator bars: Instantiator {
+        model: Application.screens
 
-    delegate: Bar {}
+        delegate: Bar {}
+    }
+
+    // One launcher window per screen, shown only while it is open.
+    property Instantiator launchers: Instantiator {
+        model: Application.screens
+
+        delegate: AppLauncher {
+            required property var modelData
+
+            monitorName: modelData.name
+        }
+    }
 }

@@ -93,14 +93,10 @@ Window {
         target: Ipc
     }
 
-    // Dimmed backdrop, click to close
-    Rectangle {
+    // Invisible backdrop, click anywhere outside the card to close
+    MouseArea {
         anchors.fill: parent
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.dismiss()
-        }
+        onClicked: root.dismiss()
     }
 
     Rectangle {

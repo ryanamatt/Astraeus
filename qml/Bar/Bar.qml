@@ -102,8 +102,4 @@ Window {
     NotificationToasts {
         monitorName: root.modelData.name
     }
-
-    AppLauncher {
-        monitorName: root.modelData.name
-    }
 }
