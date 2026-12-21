@@ -11,3 +11,4 @@ function(astra_add_test name)
 endfunction()
 
 astra_add_test(test_args unit/test_args.cpp)
+astra_add_test(test_config unit/test_config.cpp)
