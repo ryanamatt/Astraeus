@@ -53,8 +53,8 @@ add_custom_target(astra_version
     VERBATIM
 )
 
+# Everything except main.cpp goes into astra_lib, so the tests can link against it.
 set(PROJECT_SOURCES
-    src/main.cpp
     src/cli/Args.cpp
     src/cli/ConfigCommand.cpp
     src/cli/PopupCommand.cpp
@@ -64,9 +64,9 @@ set(PROJECT_SOURCES
     src/core/Log.cpp
 )
 
-add_executable(astra ${PROJECT_SOURCES})
-add_dependencies(astra astra_version)
-target_include_directories(astra PRIVATE
+qt_add_library(astra_lib STATIC ${PROJECT_SOURCES})
+add_dependencies(astra_lib astra_version)
+target_include_directories(astra_lib PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/compositor"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core"
@@ -78,8 +78,9 @@ target_include_directories(astra PRIVATE
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
-qt_add_qml_module(astra
+qt_add_qml_module(astra_lib
     URI Astraeus
+    OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/Astraeus
     SOURCES
         src/core/Config.hpp
         src/core/Config.cpp
@@ -123,7 +124,7 @@ qt_add_qml_module(astra
         qml/Components/Buttons/ToggleButton.qml
 )
 
-target_link_libraries(astra PRIVATE
+target_link_libraries(astra_lib PUBLIC
     Qt6::Core
     Qt6::DBus
     Qt6::Gui
@@ -134,3 +135,13 @@ target_link_libraries(astra PRIVATE
     LayerShellQt::Interface
     tomlplusplus::tomlplusplus
 )
+
+qt_add_executable(astra src/main.cpp)
+add_dependencies(astra astra_version)
+# The plugin target carries the QML type registration and the embedded .qml files.
+target_link_libraries(astra PRIVATE astra_lib astra_libplugin)
+
+include(CTest) # defines BUILD_TESTING, ON by default
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

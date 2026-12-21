@@ -35,6 +35,13 @@ run *args:
 dev *args: build
     ./tools/run.sh {{args}}
 
+# --- Test ---
+
+# Build, then run the tests (extra args go to ctest, e.g. `just test -R args`)
+[group('test')]
+test *args: build
+    ctest --test-dir "${BUILD_DIR:-build}" --output-on-failure --no-tests=error {{args}}
+
 # --- Quality ---
 
 # Run Format or Check Formatting
