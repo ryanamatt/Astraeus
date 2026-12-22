@@ -44,7 +44,7 @@ BarPopup {
             Text {
                 text: "Notifications"
                 color: Theme.colors.foreground
-                font.family: Theme.fontFamily
+                font.family: Config.fontFamily
                 font.pixelSize: Theme.fontSize
                 font.weight: Font.Bold
                 verticalAlignment: Text.AlignVCenter
@@ -70,7 +70,7 @@ BarPopup {
                     anchors.centerIn: parent
                     text: "Clear all"
                     color: clearButton.hasItems ? Theme.colors.foreground : Theme.colors.disabled
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize * 0.85
                 }
 
@@ -108,7 +108,7 @@ BarPopup {
                 Text {
                     text: "Do not disturb"
                     color: Theme.colors.foregroundAlt
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize
                     verticalAlignment: Text.AlignVCenter
                     Layout.fillWidth: true
@@ -166,7 +166,7 @@ BarPopup {
                 Text {
                     text: Notifications.available ? "No notifications" : "Another notification daemon is running"
                     color: Theme.colors.muted
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize
                     horizontalAlignment: Text.AlignHCenter
                     Layout.alignment: Qt.AlignHCenter

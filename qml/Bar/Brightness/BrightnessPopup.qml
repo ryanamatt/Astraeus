@@ -77,7 +77,7 @@ BarPopup {
             Text {
                 text: Math.round(Brightness.brightnessValue * 100) + "%"
                 color: Theme.colors.foregroundAlt
-                font.family: Theme.fontFamily
+                font.family: Config.fontFamily
                 font.pixelSize: Theme.fontSize
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignRight
@@ -116,7 +116,7 @@ BarPopup {
             Text {
                 text: Brightness.keyboardBacklightValue
                 color: Theme.colors.foregroundAlt
-                font.family: Theme.fontFamily
+                font.family: Config.fontFamily
                 font.pixelSize: Theme.fontSize
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignRight
@@ -135,7 +135,7 @@ BarPopup {
         Text {
             text: "No Backlight Detected on Monitor"
             color: Theme.colors.foregroundAlt
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize * 0.75
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter

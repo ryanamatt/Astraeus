@@ -38,7 +38,7 @@ BarWidget {
                 anchors.centerIn: parent
                 text: delegate.modelData.id
                 color: delegate.active ? Theme.colors.accent : Theme.colors.muted
-                font.family: Theme.fontFamily
+                font.family: Config.fontFamily
                 font.pixelSize: Theme.fontSize
                 verticalAlignment: Text.AlignVCenter
                 font.weight: delegate.active ? Font.Bold : Font.Normal

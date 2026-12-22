@@ -16,7 +16,6 @@ QtObject {
 
     readonly property int popupGap: 4
 
-    readonly property string fontFamily: "Noto Sans Mono"
     readonly property int fontSize: 14
 
     readonly property Colors colors: Colors {}

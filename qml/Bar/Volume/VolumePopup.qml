@@ -48,7 +48,7 @@ BarPopup {
         Text {
             text: Math.round(Audio.volume * 100) + "%"
             color: Audio.muted ? Theme.colors.muted : Theme.colors.foregroundAlt
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize
             verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignRight
