@@ -135,7 +135,7 @@ Window {
                     clip: true
                     color: Theme.colors.foreground
                     selectionColor: Theme.colors.selection
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize
 
                     onTextEdited: root.refresh()
@@ -206,7 +206,7 @@ Window {
                                 visible: appIcon.status !== Image.Ready
                                 text: item.modelData.name.charAt(0).toUpperCase()
                                 color: Theme.colors.accent
-                                font.family: Theme.fontFamily
+                                font.family: Config.fontFamily
                                 font.pixelSize: Theme.fontSize
                                 font.bold: true
                             }
@@ -216,7 +216,7 @@ Window {
                             text: item.modelData.name
                             textFormat: Text.PlainText
                             color: Theme.colors.foreground
-                            font.family: Theme.fontFamily
+                            font.family: Config.fontFamily
                             font.pixelSize: Theme.fontSize
                         }
 
@@ -227,7 +227,7 @@ Window {
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                             color: Theme.colors.muted
-                            font.family: Theme.fontFamily
+                            font.family: Config.fontFamily
                             font.pixelSize: Theme.fontSize * 0.75
                         }
                     }
