@@ -43,11 +43,12 @@ src/
   compositor/             Compositor base class, factory, and one class per backend (Hyprland)
   ipc/                    shell-side socket server and the wire protocol
   shell/                  LayerShell helper (wlr-layer-shell via LayerShellQt)
-  system/                 Audio, Brightness, Network, Notifications, PowerActions
+  system/                 Audio, AppLibrary, Brightness, Network, Notifications, PowerActions
 qml/
-  Shell.qml               root: one Bar per screen
+  Shell.qml               root: one Bar and one AppLauncher per screen
   Theme.qml               design tokens (singleton)
   Bar/                    the bar and one folder per widget
+  Launcher/               the app launcher window
   Components/             BarWidget, BarPopup, HorizontalSlider
 ```
 
@@ -116,6 +117,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 | `Ipc` | `main()` | same pattern |
 | `Config` | QML engine, on first use | default singleton construction |
 | `Audio` | QML engine, on first use | default singleton construction |
+| `AppLibrary` | QML engine, on first use | default singleton construction |
 | `Brightness` | QML engine, on first use | default singleton construction |
 | `Network` | QML engine, on first use | default singleton construction |
 | `Notifications` | QML engine, on first use | default singleton construction |
@@ -144,7 +146,7 @@ Reads `$XDG_CONFIG_HOME/astraeus/config.toml` (default `~/.config/astraeus/confi
 
 `log::init()` installs a Qt message handler, so everything is captured: `qCDebug` and friends, Qt's own warnings, and QML `console.log`.
 
-- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.audio`, `astra.network`, `astra.notifications`. Use them as `qCWarning(log::lcHyprland) << ...`.
+- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.launcher`, `astra.audio`, `astra.network`, `astra.notifications`. Use them as `qCWarning(log::lcHyprland) << ...`.
 - **Sinks:** stderr (colored when it is a TTY and `NO_COLOR` is unset) and `$XDG_STATE_HOME/astraeus/astraeus.log`.
 - **Rotation:** checked once at startup. A file over 5 MiB becomes `astraeus.log.1`, replacing any older backup.
 - **Level:** `ASTRA_LOG_LEVEL` (`debug`, `info`, `warning`, `critical`), default `info`. `tools/run.sh` sets it to `debug`.
@@ -169,7 +171,7 @@ reply:   {"ok":true}   or   {"ok":false,"error":"..."}
 - `handle()` validates the request in order: JSON shape, command, action, whether any target has registered yet (otherwise "the shell is still starting up"), whether the target is known (the error lists available targets), and whether the monitor exists.
 - If no monitor was given, `defaultMonitor()` uses the focused monitor from `Compositor::instance()`, falling back to the primary screen.
 - On success it emits `popupRequested(action, target, monitor)`. The monitor is always a real screen name by this point.
-- **Target registry.** Widgets with a popup call `Ipc.registerTarget(name)` when they complete. This is what lets the CLI reject typos with a useful message.
+- **Target registry.** Widgets with a popup call `Ipc.registerTarget(name)` when they complete. This is what lets the CLI reject typos with a useful message. Anything that listens for `popupRequested` can register a target, not only bar widgets: the app launcher registers `appLauncher` this way, so `astra toggle appLauncher` needs no protocol or CLI changes.
 
 **Client side (`PopupCommand`):** connects with a 1 s timeout, writes the request, waits up to 2 s for a reply line, prints the error to stderr and exits 1 on failure.
 
@@ -241,6 +243,8 @@ A QML-facing wrapper over `LayerShellQt::Window` that turns an ordinary QML `Win
 | `placeToasts(window, position, offset, rightMargin)` | anchor to the bar edge plus the right screen edge, `offset` from the bar edge |
 | `setKeyboardExclusive(window, bool)` | grab or release the keyboard |
 
+The app launcher has no methods of its own. It reuses `configurePopup` and `placePopup(window, "top", 0, 0)` on a window that is as big as the screen, which gives a full-screen overlay surface with the keyboard grabbed through `setKeyboardExclusive`.
+
 **Hard constraint:** the layer-shell role cannot change after a window has been shown. This is why both `Bar` and `BarPopup` start with `visible: false` and are configured before first show.
 
 ### Audio (`src/system/Audio.*`)
@@ -251,6 +255,18 @@ Controls the default sink by shelling out to PipeWire/WirePlumber tools.
 - **Notifications:** a long-running `pactl subscribe` process. Only `sink` and `server` events trigger a refresh (app stream events are ignored). If `pactl` exits it is restarted after 2 s.
 - **Write:** `setVolume()` updates the property immediately (optimistic, so a slider follows the mouse), stores the value as pending, and `flushPending()` runs one `wpctl set-volume` at a time. While a set is in flight or pending, refreshes are skipped so a stale read cannot fight the user's drag. `setMuted()` runs a one-off `wpctl set-mute`.
 - **Properties:** `volume` (0 to 1), `muted`, `available`.
+
+### AppLibrary (`src/system/AppLibrary.*`)
+
+Finds installed applications and launches them. It backs the app launcher window and has no subprocesses of its own besides the apps it starts.
+
+- **Scanning:** `reload()` walks every directory from `QStandardPaths::ApplicationsLocation` (so `$XDG_DATA_HOME` and `$XDG_DATA_DIRS`), recursively, for `*.desktop` files. The desktop file id is the path relative to its root with `/` replaced by `-`. Roots are ordered by priority and the first file with a given id wins, so a file in `~/.local/share/applications` overrides the system one. A hidden entry still masks lower priority ones. The UI calls `reload()` on every open instead of watching the directories, which costs a few milliseconds for a few hundred files.
+- **Parsing:** a small reader for the `[Desktop Entry]` group. `QSettings` is not used because it mangles `;` and `,`. String escapes (`\s`, `\n`, `\t`, `\r`, `\\`) are decoded, and `Name`, `GenericName`, `Comment`, `Keywords` and `Icon` use the localized key for the current locale when there is one.
+- **Visibility:** an entry is listed when `Type=Application`, it has an `Exec` and a name, it is not `NoDisplay` or `Hidden`, its `TryExec` (if any) is found, and `OnlyShowIn` / `NotShowIn` agree with `$XDG_CURRENT_DESKTOP`.
+- **Search:** `search(query)` returns `[{ id, name, description, icon }, ...]`. Each app gets a match score: name prefix (5), word prefix (4), generic name, keywords or comment contains the query (2), or the typed letters appear in order in the name (1, so `ffx` finds Firefox). A score of 0 is dropped. Results sort by score, then by frecency, then by name. An empty query matches everything with score 1, which leaves frecency and name to decide the order, so the most used apps come first.
+- **Frecency:** use count times a weight for the age of the last launch (under a day 4, under a week 2, under a month 1, older 0.25).
+- **Usage file:** counts and last launch times are stored as JSON in `$XDG_STATE_HOME/astraeus/launcher.json` (default `~/.local/state/astraeus/launcher.json`), loaded at construction and rewritten with `QSaveFile` after each launch.
+- **Launching:** `launch(id)` splits the `Exec` line with the desktop entry quoting rules, expands the field codes and starts the program detached, with output sent to `/dev/null` and the working directory set to `Path` (or the home directory). Codes for files and URLs (`%f`, `%F`, `%u`, `%U`) are dropped because the launcher never passes any. `%i`, `%c`, `%k` and `%%` are expanded. `Terminal=true` entries are wrapped in `$TERMINAL`, `xdg-terminal-exec` or the first terminal found (kitty, alacritty, foot, ghostty, wezterm, konsole, xterm). The child's environment has `QT_WAYLAND_SHELL_INTEGRATION` removed, because inherited from the shell it would turn Qt apps into layer surfaces. A successful start records the use.
 
 ### Brightness (`src/system/Brightness.*`)
 
@@ -288,7 +304,7 @@ Static `lock()`, `suspend()`, `logout()`, `reboot()` and `shutdown()`. Each one 
 
 ### Root and per-monitor bars
 
-`Shell.qml` is an `Instantiator` over `Application.screens` with `Bar` as the delegate. Plugging or unplugging a monitor creates or destroys a bar automatically. Each `Bar` receives its `QScreen` as `modelData`.
+`Shell.qml` is a `QtObject` that holds two `Instantiator`s over `Application.screens`: one with `Bar` as the delegate and one with `AppLauncher`. Plugging or unplugging a monitor creates or destroys both automatically. Each delegate receives its `QScreen` as `modelData`. The launcher is declared here and not inside `Bar`, because it is its own window and not part of the bar.
 
 ### Bar (`qml/Bar/Bar.qml`)
 
@@ -314,6 +330,17 @@ A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPos
 
 
 **`Theme`** is a singleton of design tokens: bar and widget metrics, `fontFamily`, `fontSize`, and a nested `Colors` object (base palette, surfaces, text, accents, interaction states, borders, status colors). Components must use `Theme.colors.*` rather than literal colors.
+
+### App launcher (`qml/Launcher/AppLauncher.qml`)
+
+A `Window` per monitor that is a full-screen, transparent layer-shell overlay. It shows nothing but a centered card (search field plus a list of apps with icons), placed at 20% of the screen height. Nothing is dimmed. The area around the card is a `MouseArea` that closes the launcher when clicked, and the card has its own `MouseArea` so clicks on it do not reach the backdrop.
+
+- **Opening:** it registers the target `appLauncher` with `Ipc` and answers `popupRequested` for that target. `astra toggle appLauncher` (or `open` / `close`) reaches the instance on the resolved monitor. Opening on one monitor dismisses the launchers on the others.
+- **Window setup:** on first open it calls `LayerShell.configurePopup`, and on every open `placePopup(root, "top", 0, 0)`, then grabs the keyboard exclusively and shows the window. Closing releases the keyboard and hides the window, with no animation.
+- **State on open:** `AppLibrary.reload()`, the search field is cleared and the list is refreshed, so the most used apps are on top.
+- **Keys:** type to search, `Up` / `Down` or `Tab` / `Shift+Tab` move the selection, `Enter` launches, `Escape` closes. Hovering a row selects it and a click launches it. The launcher also closes when the window loses focus.
+- **Icons:** `IconImage` with the icon theme name, or with a `file://` source when the `Icon` value is an absolute path. When no icon is found, the first letter of the app name is shown instead.
+- **Launching:** `AppLibrary.launch(id)` is called after the window has been dismissed.
 
 ### Widgets
 
@@ -375,6 +402,15 @@ While in keyboard mode, `BarPopup` handles Escape itself and emits `keyPressed(e
 2. If it needs a popup, create `<Name>Popup.qml` based on `BarPopup`, set `width` and `height`, and put content in as children. Attach it with `popup: <Name>Popup {}` and give the widget a `popupName` so the CLI can address it.
 3. Add the file(s) to `QML_FILES` in `CMakeLists.txt`.
 4. Instantiate it in `Bar.qml`, passing `monitorName: root.modelData.name` if it has a popup or is per-monitor.
+
+### Add a standalone window
+
+For something that is its own window and not a bar popup (the app launcher is the example):
+
+1. Create the QML file as a `Window` that starts with `visible: false`, and configure it with `LayerShell` (`configurePopup` and `placePopup`, or a new `configure*` method in `LayerShell` if the placement is different) before it is first shown.
+2. Register a target with `Ipc.registerTarget(name)` and handle `Ipc.popupRequested` for that target and for its own `monitorName`. The CLI then works with no further changes.
+3. Add the file to `QML_FILES` in `CMakeLists.txt`.
+4. Instantiate it from `Shell.qml` with an `Instantiator` over `Application.screens`, not from `Bar.qml`.
 
 ### Add a backend service
 
