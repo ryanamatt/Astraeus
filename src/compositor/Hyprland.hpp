@@ -3,7 +3,9 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QLocalSocket>
 #include <QTimer>
 #include <functional>
@@ -39,6 +41,12 @@ private:
     void request(const QByteArray &command, const std::function<void(const QJsonDocument &)> &done);
     // Fire and forget command such as "dispatch workspace 3". Hyprland replies with plain "ok".
     void dispatch(const QByteArray &command);
+
+    // Returns the real id for numbered workspaces, otherwise a stable fake negative one.
+    int idFor(const QJsonObject &workspaces);
+
+    QHash<QString, int> m_fakeIds;   // address -> fake id
+    QHash<int, QString> m_addresses; // fake id -> address
 
     QLocalSocket m_events;
     QByteArray m_buffer;
