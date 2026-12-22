@@ -86,7 +86,7 @@ Rectangle {
             width: parent.width
             text: root.entry.appName + (root.toast ? "" : "  ·  " + root.ago())
             color: Theme.colors.muted
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize * 0.8
             elide: Text.ElideRight
         }
@@ -97,7 +97,7 @@ Rectangle {
             text: root.entry.summary
             textFormat: Text.PlainText
             color: Theme.colors.foreground
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize
             font.weight: Font.Bold
             wrapMode: Text.Wrap
@@ -112,7 +112,7 @@ Rectangle {
             // Sanitized in C++ down to <b>, <i>, <u> and <br>
             textFormat: Text.StyledText
             color: Theme.colors.foregroundAlt
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize * 0.85
             wrapMode: Text.Wrap
             maximumLineCount: root.toast ? 3 : 4
@@ -146,7 +146,7 @@ Rectangle {
                         text: chip.modelData.label
                         textFormat: Text.PlainText
                         color: Theme.colors.foreground
-                        font.family: Theme.fontFamily
+                        font.family: Config.fontFamily
                         font.pixelSize: Theme.fontSize * 0.85
                     }
 

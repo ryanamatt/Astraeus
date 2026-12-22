@@ -63,14 +63,14 @@ BarPopup {
         Text {
             text: detail.label
             color: Theme.colors.muted
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize - 2
         }
 
         Text {
             text: detail.value
             color: Theme.colors.foregroundAlt
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize - 2
             horizontalAlignment: Text.AlignRight
             elide: Text.ElideRight
@@ -105,7 +105,7 @@ BarPopup {
                 Text {
                     text: root.headline
                     color: Theme.colors.foreground
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize
                     font.weight: Font.Bold
                     elide: Text.ElideRight
@@ -116,7 +116,7 @@ BarPopup {
                     text: root.subtitle
                     color: Network.connectivity === "limited" || Network.connectivity === "portal"
                            ? Theme.colors.warning : Theme.colors.muted
-                    font.family: Theme.fontFamily
+                    font.family: Config.fontFamily
                     font.pixelSize: Theme.fontSize - 2
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -174,7 +174,7 @@ BarPopup {
             Text {
                 text: "Wi-Fi"
                 color: Theme.colors.foregroundAlt
-                font.family: Theme.fontFamily
+                font.family: Config.fontFamily
                 font.pixelSize: Theme.fontSize
                 Layout.fillWidth: true
             }

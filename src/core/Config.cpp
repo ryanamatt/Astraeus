@@ -17,6 +17,10 @@ namespace {
 
 constexpr auto kDefaultConfig = R"(# Astraeus configuration. Changes are applied while the shell is running.
 
+[font]
+# Font family used across Shell
+family = "sans-serif"
+
 [bar]
 # "top" or "bottom"
 position = "top"
@@ -42,6 +46,19 @@ bool readStr(const toml::table &table, std::string_view section, std::string_vie
                         QStringLiteral(" must be a string, using default");
     }
     return false;
+}
+
+void readFontConfigs(const toml::table &table, Config::FontConfig &font, QStringList &warnings) {
+    const Config::FontConfig defaults;
+
+    if (readStr(table, "font", "family", font.family, warnings)) {
+        font.family = font.family.trimmed();
+
+        if (font.family.isEmpty()) {
+            warnings << QStringLiteral("font.family must not be empty, using default");
+            font.family = defaults.family;
+        }
+    }
 }
 
 void readBarConfigs(const toml::table &table, Config::BarConfig &bar, QStringList &warnings) {
@@ -89,6 +106,7 @@ Config::LoadResult Config::load(const QString &path) {
 
     try {
         const toml::table table = toml::parse_file(path.toStdString());
+        readFontConfigs(table, result.font, result.warnings);
         readBarConfigs(table, result.bar, result.warnings);
     } catch (const toml::parse_error &error) {
         result.status = LoadStatus::ParseError;
@@ -153,7 +171,16 @@ void Config::reload() {
         case LoadStatus::Ok: break;
     }
 
+    applyFont(result.font);
     applyBar(result.bar);
+}
+
+void Config::applyFont(const FontConfig &next) {
+    if (next.family != m_font.family) {
+        m_font.family = next.family;
+        qCInfo(log::lcConfig) << "font family is now" << m_font.family;
+        emit fontFamilyChanged();
+    }
 }
 
 // Swaps in the new values and emits a signal only for the fields that actually changed.

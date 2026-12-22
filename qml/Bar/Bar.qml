@@ -38,7 +38,7 @@ Window {
         Text {
             text: "Astraeus"
             color: Theme.colors.accent
-            font.family: Theme.fontFamily
+            font.family: Config.fontFamily
             font.pixelSize: Theme.fontSize
             verticalAlignment: Text.AlignVCenter
             font.weight: Font.Bold

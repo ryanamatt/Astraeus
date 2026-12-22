@@ -18,6 +18,9 @@ class Config : public QObject {
     QML_ELEMENT
     QML_SINGLETON
 
+    // Global font family, e.g. "sans-serif"
+    Q_PROPERTY(QString fontFamily READ fontFamily NOTIFY fontFamilyChanged)
+
     // "top" or "bottom"
     Q_PROPERTY(QString barPosition READ barPosition NOTIFY barPositionChanged)
     // A Qt date/time format string, e.g. "ddd MMM d hh:mm"
@@ -31,10 +34,15 @@ public:
         QString timeFormat = QStringLiteral("ddd MMM d hh:mm");
     };
 
+    struct FontConfig {
+        QString family = QStringLiteral("sans-serif");
+    };
+
     enum class LoadStatus : std::uint8_t { Ok, Missing, ParseError };
 
     struct LoadResult {
         LoadStatus status = LoadStatus::Ok;
+        FontConfig font;      // Values read from the file, defaults for anything missing or rejected.
         BarConfig bar;        // Values read from the file, defaults for anything missing or rejected.
         QStringList warnings; // Values that were rejected and replaced by defaults.
         QString error;        // Set only when status is ParseError.
@@ -46,11 +54,15 @@ public:
     [[nodiscard]] static QString configPath();
     [[nodiscard]] QString path() const { return m_path; }
 
+    // Font Configs
+    [[nodiscard]] QString fontFamily() const { return m_font.family; }
+
     // Bar Configs
     [[nodiscard]] QString barPosition() const { return m_bar.position; }
     [[nodiscard]] QString barTimeFormat() const { return m_bar.timeFormat; }
 
 signals:
+    void fontFamilyChanged();
     void barPositionChanged();
     void barTimeFormatChanged();
 
@@ -59,12 +71,14 @@ private:
     void watchPaths();
     void reload();
 
+    void applyFont(const FontConfig &next);
     void applyBar(const BarConfig &next);
 
     QString m_path;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
 
+    FontConfig m_font;
     BarConfig m_bar;
 };
 

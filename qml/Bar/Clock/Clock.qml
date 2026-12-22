@@ -12,7 +12,7 @@ BarWidget {
     Text {
         text: Qt.formatDateTime(root.now, Config.barTimeFormat)
         color: Theme.colors.foreground
-        font.family: Theme.fontFamily
+        font.family: Config.fontFamily
         font.pixelSize: Theme.fontSize
         verticalAlignment: Text.AlignVCenter
         font.weight: Font.Medium

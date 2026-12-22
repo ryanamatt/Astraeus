@@ -171,7 +171,7 @@ BarPopup {
                     Text {
                         text: item.armed ? "Confirm?" : item.modelData.label
                         color: item.tint
-                        font.family: Theme.fontFamily
+                        font.family: Config.fontFamily
                         font.pixelSize: Theme.fontSize
                         verticalAlignment: Text.AlignVCenter
                         Layout.fillWidth: true
@@ -181,7 +181,7 @@ BarPopup {
                         visible: !item.armed
                         text: String.fromCharCode(item.modelData.shortcut)   // Qt.Key_L etc. match ASCII
                         color: Theme.colors.foregroundAlt
-                        font.family: Theme.fontFamily
+                        font.family: Config.fontFamily
                         font.pixelSize: Theme.fontSize * 0.75
                         verticalAlignment: Text.AlignVCenter
                     }
