@@ -141,8 +141,25 @@ void Hyprland::dispatch(const QByteArray &command) {
 
 void Hyprland::switchToWorkspace(int id) {
     qCDebug(log::lcHyprland) << "switching to workspace" << id;
-    // The "workspace" event Hyprland emits afterwards triggers our normal refresh.
-    dispatch("dispatch hl.dsp.focus({ workspace = " + QByteArray::number(id) + " })");
+
+    // Is Integer Workspace
+    if (id > 0) {
+        dispatch("dispatch hl.dsp.focus({ workspace = " + QByteArray::number(id) + " })");
+        return;
+    }
+
+    QString address = m_addresses.value(id);
+    if (address.isEmpty()) { return; }
+
+    // Escape for use inside a lua string
+    address.replace("\\", "\\\\").replace("\"", "\\\"");
+
+    if (address.startsWith("special:")) {
+        dispatch("dispatch hl.dsp.workspace.toggle_special(\"" + address.mid(8).toUtf8() + "\")");
+    } else {
+        if (!address.startsWith("name:")) { address.prepend("name:"); }
+        dispatch("dispatch hl.dsp.focus({ workspace = \"" + address.toUtf8() + "\" })");
+    }
 }
 
 void Hyprland::refresh() {
@@ -157,21 +174,26 @@ void Hyprland::refreshWorkspaces() {
         QVariantList list;
         for (const auto &value : doc.array()) {
             const QJsonObject ws = value.toObject();
-            const int id = ws["id"].toInt();
-            const QString name = ws["name"].toString();
+            const int id = idFor(ws);
+            QString label = ws["name"].toString();
 
-            // Only plain numbered workspaces. Named ones ("grave", "spotify", ...) and
-            // special workspaces ("special:...") have a name that differs from their id.
-            if (name != QString::number(id)) { continue; }
+            if (id < 0) {
+                if (label.startsWith("special:")) { label.remove(0, 8); }
+                label = label.left(1).toUpper();
+            }
 
             list.append(QVariantMap{
                 {"id", id},
-                {"name", ws["name"].toString()},
+                {"name", label},
                 {"monitor", ws["monitor"].toString()},
             });
         }
+        // Numbered first in order, then the others in the order first seen.
         std::ranges::sort(list, [](const QVariant &a, const QVariant &b) {
-            return a.toMap()["id"].toInt() < b.toMap()["id"].toInt();
+            const int x = a.toMap()["id"].toInt();
+            const int y = b.toMap()["id"].toInt();
+            if ((x > 0) != (y > 0)) { return x > 0; }
+            return x > 0 ? x < y : x > y;
         });
 
         if (applyWorkspaces(list)) { qCDebug(log::lcHyprland) << "workspaces changed, count:" << list.size(); }
@@ -184,7 +206,7 @@ void Hyprland::refreshMonitors() {
         QString focused;
         for (const auto &value : doc.array()) {
             const QJsonObject mon = value.toObject();
-            active.insert(mon["name"].toString(), mon["activeWorkspace"].toObject()["id"].toInt());
+            active.insert(mon["name"].toString(), idFor(mon["activeWorkspace"].toObject()));
             if (mon["focused"].toBool()) { focused = mon["name"].toString(); }
         }
 
@@ -192,6 +214,22 @@ void Hyprland::refreshMonitors() {
 
         if (applyFocusedMonitor(focused)) { qCDebug(log::lcHyprland) << "focused monitor changed:" << focused; }
     });
+}
+
+int Hyprland::idFor(const QJsonObject &workspace) {
+    const int id = workspace["id"].toInt(); // 0 when missing
+    if (id > 0) { return id; }
+
+    const QString address = workspace["address"].toString();
+    if (address.isEmpty()) { return 0; }
+
+    const auto found = m_fakeIds.constFind(address);
+    if (found != m_fakeIds.cend()) { return found.value(); }
+
+    const int fake = -2 - static_cast<int>(m_fakeIds.size());
+    m_fakeIds.insert(address, fake);
+    m_addresses.insert(fake, address);
+    return fake;
 }
 
 } // namespace astra
