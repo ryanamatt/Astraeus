@@ -69,7 +69,7 @@ void Battery::detectBatteryDevice() {
     if (batteries.empty()) { return; }
 
     // Directoy order is unspecified, so sort to always picks BAT0 before BAT1
-    std::sort(batteries.begin(), batteries.end());
+    std::ranges::sort(batteries);
     m_batteryPath = QString::fromStdString(batteries.front().string());
     qCDebug(log::lcBattery) << "using battery" << m_batteryPath;
 }
