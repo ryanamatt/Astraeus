@@ -39,8 +39,9 @@ private:
     void applyHasBattery(bool hasBattery);
     void applyPercent(int percent);
 
-    bool m_hasBattery;
-    int m_percent;
+    bool m_hasBattery = false;
+    ;
+    int m_percent = 0;
     QString m_batteryPath; // e.g.g /sys/class/power_supply/
     QTimer m_pollTimer;
 };

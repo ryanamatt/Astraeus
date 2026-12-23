@@ -38,7 +38,7 @@ std::string readWordFile(const std::filesystem::path &path) {
 
 // power_supply also lists AC adapters and the batteries of mice, headsets, so on.
 bool isSystemBattery(const std::filesystem::path &device) {
-    if (readWordFile(device / "type") != "battery") { return false; }
+    if (readWordFile(device / "type") != "Battery") { return false; }
     if (readWordFile(device / "scope") == "Device") { return false; }
     int present = 1;
     readIntFile(device / "present", &present);
@@ -59,16 +59,16 @@ Battery::Battery(QObject *parent) : QObject(parent) {
 void Battery::detectBatteryDevice() {
     m_batteryPath.clear();
 
-    // The error_code overloads missing or unreadble sysfs from throwing.
+    // The error_code overloads keep a missing or unreadble sysfs from throwing.
     std::error_code error;
     std::vector<std::filesystem::path> batteries;
     for (std::filesystem::directory_iterator it(kPowerSupplyRoot, error), end; !error && it != end;
          it.increment(error)) {
         if (isSystemBattery(it->path())) { batteries.push_back(it->path()); }
     }
-    if (batteries.empty()) { return; };
+    if (batteries.empty()) { return; }
 
-    // Directoy order is unspecified, so sort always picks BAT0 before BAT1
+    // Directoy order is unspecified, so sort to always picks BAT0 before BAT1
     std::sort(batteries.begin(), batteries.end());
     m_batteryPath = QString::fromStdString(batteries.front().string());
     qCDebug(log::lcBattery) << "using battery" << m_batteryPath;
