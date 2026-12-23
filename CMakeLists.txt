@@ -94,6 +94,8 @@ qt_add_qml_module(astra_lib
         src/system/AppLibrary.cpp
         src/system/Audio.hpp
         src/system/Audio.cpp
+        src/system/Battery.hpp
+        src/system/Battery.cpp
         src/system/Brightness.hpp
         src/system/Brightness.cpp
         src/system/Network.hpp
@@ -106,6 +108,8 @@ qt_add_qml_module(astra_lib
         qml/Shell.qml
         qml/Theme.qml
         qml/Bar/Bar.qml
+        qml/Bar/Battery/BatteryWidget.qml
+        qml/Bar/Battery/BatteryPopup.qml
         qml/Bar/Brightness/BrightnessWidget.qml
         qml/Bar/Brightness/BrightnessPopup.qml
         qml/Bar/Clock/Clock.qml

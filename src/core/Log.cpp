@@ -28,6 +28,7 @@ Q_LOGGING_CATEGORY(lcHyprland, "astra.hyprland")
 Q_LOGGING_CATEGORY(lcLayerShell, "astra.layershell")
 Q_LOGGING_CATEGORY(lcLauncher, "astra.launcher")
 Q_LOGGING_CATEGORY(lcAudio, "astra.audio")
+Q_LOGGING_CATEGORY(lcBattery, "astra.battery")
 Q_LOGGING_CATEGORY(lcNetwork, "astra.network")
 Q_LOGGING_CATEGORY(lcNotifications, "astra.lcNotifications")
 
