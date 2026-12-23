@@ -18,8 +18,8 @@ namespace astra {
 namespace {
 
 constexpr const char *kPowerSupplyRoot = "/sys/class/power_supply";
-// Charge moves slowly and sysfys does not reliabily rais eintofiy events for it so poll.
-constexpr int kPollMs = 30'000;
+// sysfs does not reliably raise inotify events, so poll. Kept short so plugging in shows up quickly.
+constexpr int kPollMs = 3'000;
 
 bool readIntFile(const std::filesystem::path &path, int *outValue) {
     std::ifstream file(path);
@@ -84,11 +84,14 @@ void Battery::refresh() {
         if (m_hasBattery) { qCWarning(log::lcBattery) << "lost the battery at" << m_batteryPath; }
         m_batteryPath.clear(); // detect again at next poll
         applyPercent(0);
+        applyCharging(false);
         applyHasBattery(false);
         return;
     }
 
     applyPercent(std::clamp(capacity, 0, 100));
+    // Other values are Discharging, Full, Not charging and Unknown.
+    applyCharging(readWordFile(std::filesystem::path(m_batteryPath.toStdString()) / "status") == "Charging");
     applyHasBattery(true);
 }
 
@@ -102,6 +105,12 @@ void Battery::applyPercent(int percent) {
     if (percent == m_percent) { return; }
     m_percent = percent;
     emit percentChanged();
+}
+
+void Battery::applyCharging(bool charging) {
+    if (charging == m_charging) { return; }
+    m_charging = charging;
+    emit chargingChanged();
 }
 
 } // namespace astra

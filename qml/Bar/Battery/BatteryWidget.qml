@@ -15,13 +15,14 @@ BarWidget {
     icon: {
         if (!Battery.hasBattery)
             return "battery-missing";
+        let level = "battery-full";
         if (Battery.percent <= 10)
-            return "battery-caution";
-        if (Battery.percent <= 30)
-            return "battery-low";
-        if (Battery.percent <= 80)
-            return "battery-good";
-        return "battery-full";
+            level = "battery-caution";
+        else if (Battery.percent <= 30)
+            level = "battery-low";
+        else if (Battery.percent <= 80)
+            level = "battery-good";
+        return Battery.charging ? level + "-charging" : level;
     }
 
     Text {
