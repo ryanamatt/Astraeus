@@ -7,7 +7,8 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
+
+#include "core/Log.hpp"
 
 namespace astra {
 
@@ -30,16 +31,22 @@ bool readIntFile(const QString &path, int *outValue) {
 // setup used to grant (typically membership in the "video" group plus a
 // udev rule granting that group write access to the backlight/leds
 // class). Without that, this fails silently from the user's
-// perspective, so we at least log it once to stderr.
+// perspective, so we log a warning for every failed write.
 bool writeIntFile(const QString &path, int value) {
     std::ofstream file(path.toStdString());
     if (!file.is_open()) {
-        std::cerr << "Brightness: could not open " << path.toStdString() << " for writing "
-                  << "(missing permissions? this needs write access to sysfs, e.g. via udev rule)\n";
+        qCWarning(log::lcBrightness) << "could not open" << path
+                                     << "for writing (missing permissions? sysfs write access needs e.g. a udev rule)";
         return false;
     }
     file << value;
-    return file.good();
+    file.flush(); // sysfs can reject the value only once it is actually written
+    if (!file.good()) {
+        qCWarning(log::lcBrightness) << "failed to write" << value << "to" << path;
+        return false;
+    }
+    qCDebug(log::lcBrightness) << "wrote" << value << "to" << path;
+    return true;
 }
 
 } // namespace
@@ -64,7 +71,10 @@ void Brightness::detectBacklightDevice() {
     m_backlightPath.clear();
     m_backlightMaxRaw = 0;
 
-    if (!std::filesystem::exists(kBacklightRoot)) return;
+    if (!std::filesystem::exists(kBacklightRoot)) {
+        qCDebug(log::lcBrightness) << kBacklightRoot << "does not exist";
+        return;
+    }
 
     for (const auto &entry : std::filesystem::directory_iterator(kBacklightRoot)) {
         QString devicePath = QString::fromStdString(entry.path().string());
@@ -74,8 +84,10 @@ void Brightness::detectBacklightDevice() {
         m_backlightPath = std::move(devicePath);
         m_backlightMaxRaw = maxRaw;
         m_hasBacklight = true;
+        qCDebug(log::lcBrightness) << "using backlight" << m_backlightPath << "max" << m_backlightMaxRaw;
         break;
     }
+    if (!m_hasBacklight) { qCDebug(log::lcBrightness) << "no usable backlight device found"; }
 }
 
 void Brightness::refreshBrightness() {
@@ -90,6 +102,7 @@ void Brightness::refreshBrightness() {
 
     int raw = 0;
     if (!readIntFile(m_backlightPath + "/brightness", &raw)) {
+        qCWarning(log::lcBrightness) << "could not read brightness from" << m_backlightPath;
         m_hasBacklight = false;
         emit brightnessChanged();
         return;
@@ -103,10 +116,16 @@ void Brightness::refreshBrightness() {
     // devices call sysfs_notify() on this attribute when it changes, so
     // inotify picks it up.
     const QString brightnessFile = m_backlightPath + "/brightness";
-    if (!m_backlightWatcher.files().contains(brightnessFile)) { m_backlightWatcher.addPath(brightnessFile); }
+    if (!m_backlightWatcher.files().contains(brightnessFile) && !m_backlightWatcher.addPath(brightnessFile)) {
+        qCWarning(log::lcBrightness) << "could not watch" << brightnessFile
+                                     << ", brightness will not follow external changes";
+    }
 
     // Only notify when something actually changed.
-    if (!hadBacklightBefore || m_brightnessPercent != previousPercent) { emit brightnessChanged(); }
+    if (!hadBacklightBefore || m_brightnessPercent != previousPercent) {
+        qCDebug(log::lcBrightness) << "brightness is now" << m_brightnessPercent << "%";
+        emit brightnessChanged();
+    }
 }
 
 void Brightness::onBacklightFileChanged(const QString &path) {
@@ -121,6 +140,7 @@ void Brightness::setBrightness(qreal val) {
     if (!m_hasBacklight) return;
 
     val = std::clamp(val, 0.0, 1.0);
+    qCDebug(log::lcBrightness) << "setBrightness" << val;
     m_brightnessPercent = static_cast<int>(std::lround(val * 100.0));
     m_pendingRawBrightness = static_cast<int>(std::lround(val * static_cast<double>(m_backlightMaxRaw)));
     emit brightnessChanged();
@@ -138,7 +158,10 @@ void Brightness::detectKeyboardBacklightDevice() {
     m_keyboardPath.clear();
     m_keyboardMaxRaw = 0;
 
-    if (!std::filesystem::exists(kLedsRoot)) return;
+    if (!std::filesystem::exists(kLedsRoot)) {
+        qCDebug(log::lcBrightness) << kLedsRoot << "does not exist";
+        return;
+    }
 
     for (const auto &entry : std::filesystem::directory_iterator(kLedsRoot)) {
         QString name = QString::fromStdString(entry.path().filename().string());
@@ -151,8 +174,10 @@ void Brightness::detectKeyboardBacklightDevice() {
         m_keyboardPath = std::move(devicePath);
         m_keyboardMaxRaw = maxRaw;
         m_hasKeyboardBacklight = true;
+        qCDebug(log::lcBrightness) << "using keyboard backlight" << m_keyboardPath << "max" << m_keyboardMaxRaw;
         break;
     }
+    if (!m_hasKeyboardBacklight) { qCDebug(log::lcBrightness) << "no usable keyboard backlight device found"; }
 }
 
 void Brightness::refreshKeyboardBacklight() {
@@ -164,6 +189,7 @@ void Brightness::refreshKeyboardBacklight() {
 
     int raw = 0;
     if (!readIntFile(m_keyboardPath + "/brightness", &raw)) {
+        qCWarning(log::lcBrightness) << "could not read keyboard backlight from" << m_keyboardPath;
         m_hasKeyboardBacklight = false;
         emit keyboardBacklightChanged();
         return;
@@ -181,6 +207,7 @@ void Brightness::updateKeyboardBacklightValue(qreal val) {
     if (!m_hasKeyboardBacklight) return;
 
     m_keyboardValue = std::clamp(val, 0.0, 1.0);
+    qCDebug(log::lcBrightness) << "updateKeyboardBacklightValue" << m_keyboardValue;
     emit keyboardBacklightChanged();
     m_keyboardWriteDebounce.start();
 }
