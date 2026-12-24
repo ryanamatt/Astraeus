@@ -128,7 +128,7 @@ Rectangle {
 
     TapHandler {
         enabled: root.interactive
-        acceptedButtons: Qt.LeftButton || Qt.RightButton || Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
         onTapped: (eventPoint, button) => root.clicked(button)
     }
