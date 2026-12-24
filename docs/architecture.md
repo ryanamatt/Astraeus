@@ -43,7 +43,7 @@ src/
   compositor/             Compositor base class, factory, and one class per backend (Hyprland)
   ipc/                    shell-side socket server and the wire protocol
   shell/                  LayerShell helper (wlr-layer-shell via LayerShellQt)
-  system/                 Audio, AppLibrary, Brightness, Network, Notifications, PowerActions
+  system/                 Audio, AppLibrary, Battery, Brightness, Network, Notifications, PowerActions
 qml/
   Shell.qml               root: one Bar and one AppLauncher per screen
   Theme.qml               design tokens (singleton)
@@ -119,6 +119,7 @@ Every backend class is a QML singleton, but there are two ownership styles.
 | `Audio` | QML engine, on first use | default singleton construction |
 | `AppLibrary` | QML engine, on first use | default singleton construction |
 | `Brightness` | QML engine, on first use | default singleton construction |
+| `Battery` | QML engine, on first use | default singleton construction |
 | `Network` | QML engine, on first use | default singleton construction |
 | `Notifications` | QML engine, on first use | default singleton construction |
 | `LayerShell` | QML engine, on first use | default singleton construction (all methods are `static`) |
@@ -146,7 +147,7 @@ Reads `$XDG_CONFIG_HOME/astraeus/config.toml` (default `~/.config/astraeus/confi
 
 `log::init()` installs a Qt message handler, so everything is captured: `qCDebug` and friends, Qt's own warnings, and QML `console.log`.
 
-- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.launcher`, `astra.audio`, `astra.network`, `astra.notifications`. Use them as `qCWarning(log::lcHyprland) << ...`.
+- **Categories:** `astra.app`, `astra.cli`, `astra.ipc`, `astra.config`, `astra.hyprland`, `astra.layershell`, `astra.launcher`, `astra.audio`, `astra.battery`, `astra.network`, `astra.notifications`. Use them as `qCWarning(log::lcHyprland) << ...`.
 - **Sinks:** stderr (colored when it is a TTY and `NO_COLOR` is unset) and `$XDG_STATE_HOME/astraeus/astraeus.log`.
 - **Rotation:** checked once at startup. A file over 5 MiB becomes `astraeus.log.1`, replacing any older backup.
 - **Level:** `ASTRA_LOG_LEVEL` (`debug`, `info`, `warning`, `critical`), default `info`. `tools/run.sh` sets it to `debug`.
@@ -272,6 +273,15 @@ Finds installed applications and launches them. It backs the app launcher window
 
 Backlight and keyboard backlight control, based on devices under `/sys/class/backlight` and `/sys/class/leds`. It exposes `hasBacklight`, `brightnessPercent`, `brightnessValue` (0 to 1) and the keyboard equivalents. A `QFileSystemWatcher` follows external changes to the backlight, and writes are debounced by timers so dragging a slider does not hammer sysfs. See the header for the full property list.
 
+### Battery (`src/system/Battery.*`)
+
+Read-only charge of the system battery, based on devices under `/sys/class/power_supply`.
+
+- **Choosing the device:** `type` must be `Battery`, `scope` must not be `Device` (mice, headsets and other peripherals), `present` must not be `0`, and `capacity` must be readable. With several system batteries, only the first by name is shown (`BAT0` before `BAT1`).
+- **Updates:** a 30 s timer calls `refresh()`. There is no file watcher, because sysfs does not reliably raise inotify events when `capacity` changes. While no battery is found, each poll searches again.
+- **No battery:** `hasBattery` is false, the widget shows a missing battery icon without text, and the popup says that none was detected.
+- **Properties:** `hasBattery`, `percent` (0 to 100).
+
 ### Network (`src/system/Network.*`)
 
 Shows the primary Wi-Fi or Ethernet link, using NetworkManager over D-Bus through NetworkManagerQt (`KF6::NetworkManagerQt`). Unlike `Audio`, there are no subprocesses and no polling. NetworkManagerQt caches the daemon's state and emits signals, so a refresh only reads cached values.
@@ -315,7 +325,7 @@ LayerShell.configureBar(root, modelData.name, Theme.barHeight, Config.barPositio
 root.visible = true;
 ```
 
-A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume`, `BrightnessWidget` and `NetworkWidget` chained to its right, and `NotificationWidget` anchored to the far right. Each bar also declares a `NotificationToasts` window, see below. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
+A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPositionChanged` fires. Layout is a left `RowLayout` (title, `Workspaces`) plus anchored widgets: `Clock` centered, `PowerWidget` to its left, `Volume`, `BrightnessWidget`, `NetworkWidget` and `BatteryWidget` chained to its right, and `NotificationWidget` anchored to the far right. Each bar also declares a `NotificationToasts` window, see below. Every widget that needs a monitor gets `monitorName: root.modelData.name`.
 
 ### Components
 
@@ -329,7 +339,7 @@ A `Connections` block on `Config` calls `LayerShell.setBarPosition` when `barPos
 **`BarPopup`** (a `Window`) is the base type for every popup. It is a layer-shell overlay window, fixed in size and flush with the bar, containing a card that *slides* in and out. See [Popup lifecycle](#popup-lifecycle).
 
 
-**`Theme`** is a singleton of design tokens: bar and widget metrics, `fontFamily`, `fontSize`, and a nested `Colors` object (base palette, surfaces, text, accents, interaction states, borders, status colors). Components must use `Theme.colors.*` rather than literal colors.
+**`Theme`** is a singleton of design tokens: bar and widget metrics, `fontSize`, and a nested `Colors` object (base palette, surfaces, text, accents, interaction states, borders, status colors). Components must use `Theme.colors.*` rather than literal colors.
 
 ### App launcher (`qml/Launcher/AppLauncher.qml`)
 
@@ -352,6 +362,7 @@ A `Window` per monitor that is a full-screen, transparent layer-shell overlay. I
 | `PowerWidget` + `PowerPopup` | `PowerActions` | Session actions |
 | `BrightnessWidget` + `BrightnessPopup` | `Brightness` | Backlight controls |
 | `NotificationWidget` + `NotificationPopup` | `Notifications` | Bell icon with the number of uncleared notifications. Click toggles Do Not Disturb. The popup lists the notifications (`NotificationCard`) with a Do Not Disturb switch and a Clear all button. Popup name is `notifications`. Keys in the CLI mode: `d` Do Not Disturb, `c` clear all, `j`/`k` scroll, `q` close |
+| `BatteryWidget` + `BatteryPopup` | `Battery` | Icon reflects the charge level, with the percentage as text beside it. Popup shows a read-only charge bar. Popup name is `battery`, `q` closes |
 | `NetworkWidget` + `NetworkPopup` | `Network` | Icon shows Wi-Fi signal strength or a wired plug, plus connecting, disconnected and Wi-Fi off states. Tinted with the warning color on limited connectivity or a captive portal. Popup shows connection name, status, SSID, signal, band, speed, interface, IP and gateway, with a Wi-Fi switch. Popup name is `network` |
 
 ## Popup lifecycle

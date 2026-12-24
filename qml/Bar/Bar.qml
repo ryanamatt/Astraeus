@@ -91,6 +91,14 @@ Window {
         monitorName: root.modelData.name
     }
 
+    BatteryWidget {
+        id: batteryWidget
+        anchors.left: networkWidget.right
+        anchors.leftMargin: Theme.barPadding
+        anchors.verticalCenter: parent.verticalCenter
+        monitorName: root.modelData.name
+    }
+
     NotificationWidget {
         id: notificationWidget
         anchors.right: parent.right
