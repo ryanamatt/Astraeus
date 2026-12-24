@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -65,10 +66,10 @@ bool isSystemBattery(const std::filesystem::path &device) {
 
 // Runs on a worker thread: reads can block while a wireless device wakes up.
 std::vector<Peripheral> readRazerPeripherals() {
-    constexpr std::pair<const char *, const char *> kDrivers[] = {
+    constexpr auto kDrivers = std::to_array<std::pair<const char *, const char *>>({
         {"razermouse", "mouse"},
         {"razerkbd", "keyboard"},
-    };
+    });
 
     std::vector<Peripheral> found;
     for (const auto &[driver, kind] : kDrivers) {
@@ -103,11 +104,15 @@ std::vector<Peripheral> readRazerPeripherals() {
 }
 
 QString levelIcon(int percent, bool charging) {
-    const char *level = percent <= 10   ? "battery-caution"
-                        : percent <= 30 ? "battery-low"
-                        : percent <= 80 ? "battery-good"
-                                        : "battery-full";
-    return QString::fromLatin1(level) + (charging ? "-charging" : "");
+    using namespace Qt::Literals::StringLiterals;
+    const QStringView level = [&] {
+        if (percent <= 10) { return u"battery-caution"_sv; }
+        if (percent <= 30) { return u"battery-low"_sv; }
+        if (percent <= 80) { return u"battery-good"_sv; }
+        return u"battery-full"_sv;
+    }();
+
+    return charging ? level + u"-charging"_s : level.toString();
 }
 
 // A device that is still connected but did not answer keeps its last reading.
@@ -131,13 +136,15 @@ QString kindIcon(const QString &kind) {
 }
 
 QVariantMap deviceEntry(const QString &name, const QString &kind, int percent, bool charging, bool stale) {
-    return {{"name", name},
-            {"kind", kind},
-            {"percent", percent},
-            {"charging", charging},
-            {"stale", stale},
-            {"icon", levelIcon(percent, charging)},
-            {"kindIcon", kindIcon(kind)}};
+    return {
+        {"name", name},
+        {"kind", kind},
+        {"percent", percent},
+        {"charging", charging},
+        {"stale", stale},
+        {"icon", levelIcon(percent, charging)},
+        {"kindIcon", kindIcon(kind)},
+    };
 }
 
 } // namespace
@@ -212,7 +219,7 @@ void Battery::readHeadsetReply() {
     if (!reply.isObject()) { return; } // crashed or killed: keep what we had
 
     std::vector<Peripheral> found;
-    for (const QJsonValue &value : reply.object().value("devices").toArray()) {
+    for (const auto &value : reply.object().value("devices").toArray()) {
         const QJsonObject device = value.toObject();
         const QJsonObject battery = device.value("battery").toObject();
         if (battery.isEmpty()) { continue; } // wired headset, no battery
