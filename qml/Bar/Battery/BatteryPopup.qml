@@ -8,57 +8,100 @@ import QtQuick.Layouts
 BarPopup {
     id: root
 
-    required property string icon
-
-    width: 240
-    height: 48
+    width: 280
+    height: Math.max(48, list.implicitHeight + Theme.barPadding * 2)
     title: "astraeus-battery"
 
-    RowLayout {
-        anchors.fill: parent
+    ColumnLayout {
+        id: list
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.widgetSpacing * 2
-        visible: Battery.hasBattery
 
-        IconImage {
-            name: root.icon
-            sourceSize: Qt.size(16, 16)
-            color: Theme.colors.foreground
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
-        }
+        Repeater {
+            model: Battery.devices
 
-        // Charge bar. Not a HorizontalSlider, because there is nothing to drag.
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            radius: height / 2
-            color: Theme.colors.surfaceAlt
+            ColumnLayout {
+                id: row
 
-            Rectangle {
-                width: parent.width * Battery.percent / 100
-                height: parent.height
-                radius: parent.radius
-                color: Theme.colors.accent
+                required property var modelData
+                readonly property color levelColor: modelData.charging ? Theme.colors.success : modelData.stale
+                                                                         ? Theme.colors.muted : modelData.percent <= 10
+                                                                           ? Theme.colors.error : Theme.colors.accent
+
+                Layout.fillWidth: true
+                spacing: Theme.widgetSpacing / 2
+
+                RowLayout {
+                    spacing: Theme.widgetSpacing
+
+                    IconImage {
+                        name: row.modelData.kind === "mouse" ? "input-mouse" : row.modelData.kind === "keyboard" ? "input-keyboard" :
+                                                                                                                   "computer-laptop"
+                        sourceSize: Qt.size(16, 16)
+                        color: Theme.colors.foreground
+                    }
+
+                    Text {
+                        text: row.modelData.name
+                        color: Theme.colors.foreground
+                        font.family: Config.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    IconImage {
+                        name: row.modelData.icon
+                        sourceSize: Qt.size(16, 16)
+                        color: row.levelColor
+                    }
+
+                    Text {
+                        text: row.modelData.percent + "%"
+                        color: Theme.colors.foregroundAlt
+                        font.family: Config.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        horizontalAlignment: Text.AlignRight
+                        Layout.preferredWidth: 40
+                    }
+                }
+
+                // Charge bar. Not a HorizontalSlider, because there is nothing to drag.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 6
+                    radius: height / 2
+                    color: Theme.colors.surfaceAlt
+
+                    Rectangle {
+                        width: parent.width * row.modelData.percent / 100
+                        height: parent.height
+                        radius: parent.radius
+                        color: row.levelColor
+                    }
+                }
+
+                Text {
+                    visible: row.modelData.stale
+                    text: "Asleep or off, showing last reading"
+                    color: Theme.colors.muted
+                    font.family: Config.fontFamily
+                    font.pixelSize: Theme.fontSize * 0.75
+                }
             }
         }
 
         Text {
-            text: Battery.percent + "%"
+            visible: Battery.devices.length === 0
+            text: "No batteries detected"
             color: Theme.colors.foregroundAlt
             font.family: Config.fontFamily
-            font.pixelSize: Theme.fontSize
-            horizontalAlignment: Text.AlignRight
-            Layout.preferredWidth: 40
+            font.pixelSize: Theme.fontSize * 0.75
+            Layout.alignment: Qt.AlignHCenter
         }
-    }
-
-    Text {
-        anchors.centerIn: parent
-        visible: !Battery.hasBattery
-        text: "No Battery Detected on System"
-        color: Theme.colors.foregroundAlt
-        font.family: Config.fontFamily
-        font.pixelSize: Theme.fontSize * 0.75
     }
 
     onKeyPressed: event => {
