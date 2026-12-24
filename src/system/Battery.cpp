@@ -2,6 +2,9 @@
 
 #include "system/Battery.hpp"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -25,6 +28,8 @@ constexpr int kPollMs = 3'000;
 constexpr const char *kHidDriverRoot = "/sys/bus/hid/drivers";
 // Each peripheral read is a USB exchange with the device, so poll these less often.
 constexpr int kPeripheralPollMs = 15'000;
+// HeadsetControl starts a process and talks to the headset, so poll it least often.
+constexpr int kHeadsetPollMs = 30'000;
 
 bool readIntFile(const std::filesystem::path &path, int *outValue) {
     std::ifstream file(path);
@@ -105,26 +110,65 @@ QString levelIcon(int percent, bool charging) {
     return QString::fromLatin1(level) + (charging ? "-charging" : "");
 }
 
+// A device that is still connected but did not answer keeps its last reading.
+void keepLastReadings(std::vector<Peripheral> &found, const std::vector<Peripheral> &previous) {
+    for (Peripheral &p : found) {
+        if (p.percent >= 0) { continue; }
+        const auto old = std::ranges::find(previous, p.path, &Peripheral::path);
+        if (old == previous.end() || old->percent < 0) { continue; }
+        p.percent = old->percent;
+        p.stale = true;
+        if (p.serial.isEmpty()) { p.serial = old->serial; }
+        if (p.name.isEmpty()) { p.name = old->name; }
+    }
+}
+
+QString kindIcon(const QString &kind) {
+    if (kind == "mouse") { return "input-mouse"; }
+    if (kind == "keyboard") { return "input-keyboard"; }
+    if (kind == "headset") { return "audio-headset"; }
+    return "computer-laptop";
+}
+
 QVariantMap deviceEntry(const QString &name, const QString &kind, int percent, bool charging, bool stale) {
-    return {{"name", name},         {"kind", kind},   {"percent", percent},
-            {"charging", charging}, {"stale", stale}, {"icon", levelIcon(percent, charging)}};
+    return {{"name", name},
+            {"kind", kind},
+            {"percent", percent},
+            {"charging", charging},
+            {"stale", stale},
+            {"icon", levelIcon(percent, charging)},
+            {"kindIcon", kindIcon(kind)}};
 }
 
 } // namespace
 
 Battery::Battery(QObject *parent) : QObject(parent) {
     m_pollTimer.setInterval(kPollMs);
-    connect(&m_pollTimer, &QTimer::timeout, this, &Battery::refresh);
+    connect(&m_pollTimer, &QTimer::timeout, this, &Battery::refreshSystem);
     m_pollTimer.start();
 
     m_peripheralTimer.setInterval(kPeripheralPollMs);
     connect(&m_peripheralTimer, &QTimer::timeout, this, &Battery::scanPeripherals);
     m_peripheralTimer.start();
 
+    m_headsetTimer.setInterval(kHeadsetPollMs);
+    connect(&m_headsetTimer, &QTimer::timeout, this, &Battery::queryHeadsets);
+    m_headsetTimer.start();
+
+    connect(&m_headsetProcess, &QProcess::finished, this, &Battery::readHeadsetReply);
+    connect(&m_headsetProcess, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) { qCDebug(log::lcBattery) << "headsetcontrol is not installed"; }
+    });
+
     refresh();
 }
 
 Battery::~Battery() {
+    m_headsetProcess.disconnect(this);
+    if (m_headsetProcess.state() != QProcess::NotRunning) {
+        m_headsetProcess.kill();
+        m_headsetProcess.waitForFinished(500);
+    }
     if (m_scan) {
         m_scan->wait();
         delete m_scan;
@@ -152,6 +196,42 @@ void Battery::detectBatteryDevice() {
 void Battery::refresh() {
     refreshSystem();
     scanPeripherals();
+    queryHeadsets();
+}
+
+void Battery::queryHeadsets() {
+    if (m_headsetProcess.state() != QProcess::NotRunning) {
+        m_headsetProcess.kill(); // hung for a whole interval, try again next time
+        return;
+    }
+    m_headsetProcess.start("headsetcontrol", {"--battery", "--output", "json"});
+}
+
+void Battery::readHeadsetReply() {
+    const QJsonDocument reply = QJsonDocument::fromJson(m_headsetProcess.readAllStandardOutput());
+    if (!reply.isObject()) { return; } // crashed or killed: keep what we had
+
+    std::vector<Peripheral> found;
+    for (const QJsonValue &value : reply.object().value("devices").toArray()) {
+        const QJsonObject device = value.toObject();
+        const QJsonObject battery = device.value("battery").toObject();
+        if (battery.isEmpty()) { continue; } // wired headset, no battery
+
+        Peripheral p;
+        p.path = device.value("id_vendor").toString() + ":" + device.value("id_product").toString();
+        p.kind = "headset";
+        p.name = device.value("device").toString();
+        const QString status = battery.value("status").toString();
+        p.charging = status == "BATTERY_CHARGING";
+        // Anything else is BATTERY_UNAVAILABLE: the headset is off or out of range.
+        if (p.charging || status == "BATTERY_AVAILABLE") {
+            p.percent = std::clamp(battery.value("level").toInt(-1), -1, 100);
+        }
+        found.push_back(std::move(p));
+    }
+    keepLastReadings(found, m_headsets);
+    m_headsets = std::move(found);
+    publishDevices();
 }
 
 void Battery::scanPeripherals() {
@@ -169,16 +249,7 @@ void Battery::scanPeripherals() {
 }
 
 void Battery::applyPeripherals(std::vector<Peripheral> found) {
-    // Keep the last reading of a device that is plugged in but did not answer.
-    for (Peripheral &p : found) {
-        if (p.percent >= 0) { continue; }
-        const auto old = std::ranges::find(m_peripherals, p.path, &Peripheral::path);
-        if (old == m_peripherals.end() || old->percent < 0) { continue; }
-        p.percent = old->percent;
-        p.stale = true;
-        if (p.serial.isEmpty()) { p.serial = old->serial; }
-        if (p.name.isEmpty()) { p.name = old->name; }
-    }
+    keepLastReadings(found, m_peripherals);
     m_peripherals = std::move(found);
     publishDevices();
 }
@@ -203,6 +274,10 @@ void Battery::publishDevices() {
     for (const Peripheral &p : unique) {
         const QString name = p.name.isEmpty() ? "Razer " + p.kind : p.name;
         devices.append(deviceEntry(name, p.kind, p.percent, p.charging, p.stale));
+    }
+    for (const Peripheral &p : m_headsets) {
+        if (p.percent < 0) { continue; }
+        devices.append(deviceEntry(p.name, p.kind, p.percent, p.charging, p.stale));
     }
 
     if (devices == m_devices) { return; }

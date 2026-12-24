@@ -9,7 +9,8 @@ BarPopup {
     id: root
 
     width: 280
-    height: Math.max(48, list.implicitHeight + Theme.barPadding * 2)
+    // BarPopup keeps cornerRadius of the height for the bar side.
+    height: Math.max(48, list.implicitHeight + cornerRadius + Theme.barPadding * 2)
     title: "astraeus-battery"
 
     ColumnLayout {
@@ -38,8 +39,7 @@ BarPopup {
                     spacing: Theme.widgetSpacing
 
                     IconImage {
-                        name: row.modelData.kind === "mouse" ? "input-mouse" : row.modelData.kind === "keyboard" ? "input-keyboard" :
-                                                                                                                   "computer-laptop"
+                        name: row.modelData.kindIcon
                         sourceSize: Qt.size(16, 16)
                         color: Theme.colors.foreground
                     }

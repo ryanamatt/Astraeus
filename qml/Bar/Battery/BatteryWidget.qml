@@ -88,13 +88,9 @@ BarWidget {
                 name: {
                     if (!root.current)
                         return "battery-missing";
-                    if (root.current.kind === "mouse")
-                        return "input-mouse";
-                    if (root.current.kind === "keyboard")
-                        return "input-keyboard";
-                    return root.current.icon;
+                    return root.current.kind === "system" ? root.current.icon : root.current.kindIcon;
                 }
-                sourceSize: Qt.size(16, 16)
+                sourceSize: Qt.size(root.iconSize, root.iconSize)
                 color: face.tint
                 anchors.verticalCenter: parent.verticalCenter
             }

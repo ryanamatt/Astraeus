@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QProcess>
 #include <QQmlEngine>
 #include <QString>
 #include <QThread>
@@ -17,10 +18,10 @@
 namespace astra {
 
 struct Peripheral {
-    QString path;   // sysfs device directory
+    QString path;   // stable id: sysfs directory, or USB ids for a headset
     QString serial; // same for the cable and dongle of one device, when the driver reports it
     QString name;
-    QString kind;     // "mouse" or "keyboard"
+    QString kind;     // "mouse", "keyboard" or "headset"
     int percent = -1; // -1 when the device did not answer
     bool charging = false;
     bool stale = false; // showing the last known value
@@ -38,7 +39,7 @@ class Battery : public QObject {
     Q_PROPERTY(int percent READ percent NOTIFY percentChanged)
     // true only while the battery is actually taking charge
     Q_PROPERTY(bool charging READ charging NOTIFY chargingChanged)
-    // Every battery, system first: { name, kind, percent, charging, stale, icon }
+    // Every battery, system first: { name, kind, percent, charging, stale, icon, kindIcon }
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
 
 public:
@@ -62,6 +63,8 @@ private:
     void refreshSystem();
     void scanPeripherals();
     void applyPeripherals(std::vector<Peripheral> found);
+    void queryHeadsets();
+    void readHeadsetReply();
     void publishDevices();
 
     void detectBatteryDevice();
@@ -75,8 +78,11 @@ private:
     QString m_batteryPath; // e.g.g /sys/class/power_supply/
     QTimer m_pollTimer;
     QTimer m_peripheralTimer;
-    QPointer<QThread> m_scan; // non-null while a peripheral scan is running
-    std::vector<Peripheral> m_peripherals;
+    QPointer<QThread> m_scan;              // non-null while a peripheral scan is running
+    std::vector<Peripheral> m_peripherals; // Razer
+    std::vector<Peripheral> m_headsets;
+    QTimer m_headsetTimer;
+    QProcess m_headsetProcess;
     QVariantList m_devices;
 };
 
