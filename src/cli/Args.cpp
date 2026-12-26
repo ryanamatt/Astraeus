@@ -5,6 +5,7 @@
 #include <QCommandLineOption>
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QTextStream>
 #include <qcommandlineoption.h>
 
@@ -15,7 +16,10 @@ namespace {
 const char *kCommandsHelp = "\nCommands:\n"
                             "  run               Start the shell (default).\n"
                             "  config open       Open the config file in $EDITOR.\n"
-                            "  config validate   Check the config file for errors.\n";
+                            "  config validate   Check the config file for errors.\n"
+                            "  open <target>     Open a popup, e.g. volume.\n"
+                            "  close <target>    Close a popup.\n"
+                            "  toggle <target>   Open the popup if closed, close it if open.";
 
 void printOut(const QString &text) {
     QTextStream out(stdout);
@@ -52,6 +56,22 @@ QString buildHelp(const QCommandLineParser &parser) {
            options + '\n';
 }
 
+// Qt only lists its own flags through process(), and only the ones registered by
+// the live application object, so a QGuiApplication has to exist. Never returns.
+[[noreturn]] void showHelpAll(QCommandLineParser &parser, const QStringList &arguments) {
+    // Offscreen so that help also works without a Wayland session (TTY, SSH).
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+
+    int argc = 1;
+    char name[] = "astra";
+    char *argv[] = {name, nullptr};
+    const QGuiApplication app(argc, argv);
+
+    parser.setApplicationDescription(QStringLiteral("Astraeus shell\n") + kCommandsHelp);
+    parser.process(arguments); // prints the help and exits
+    Q_UNREACHABLE();
+}
+
 } // namespace
 
 Args parseArgs(const QStringList &arguments) {
@@ -77,6 +97,9 @@ Args parseArgs(const QStringList &arguments) {
         args.early_exit = 1;
         return args;
     }
+
+    // addHelpOption() also registers --help-all, which parse() does not act on.
+    if (parser.isSet("help-all")) { showHelpAll(parser, arguments); }
 
     if (parser.isSet(helpOption)) {
         printOut(buildHelp(parser));
