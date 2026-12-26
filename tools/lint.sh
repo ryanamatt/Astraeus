@@ -126,7 +126,8 @@ if [[ "${CHECK}" -eq 1 ]]; then
     args+=(--warnings-as-errors='*')
 fi
 
-echo "Running clang-tidy on ${#files[@]} file(s)..."
-clang-tidy "${args[@]}" "${files[@]}"
+jobs+="${JOBS:-$(( $(nproc) / 2 ))}"
+echo "Running clang-tidy on ${#files[@]} file(s) with ${jobs} job(s)..."
+printf '%s\0' "${files[@]}" | xargs -0 -P "${jobs}" -n 1 clang-tidy "${args[@]}"
 echo "Lint complete."
 
