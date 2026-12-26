@@ -34,6 +34,7 @@ private slots:
         QTest::newRow("run") << QStringList{"run"} << false;
         QTest::newRow("-d") << QStringList{"-d"} << true;
         QTest::newRow("--daemon run") << QStringList{"--daemon", "run"} << true;
+        QTest::newRow("--daemon") << QStringList{"--daemon"} << true;
         QTest::newRow("run -d") << QStringList{"run", "-d"} << true;
     }
 
@@ -45,6 +46,7 @@ private slots:
 
         QVERIFY(!args.early_exit);
         QVERIFY(args.command == Command::Run);
+        QVERIFY(args.configCommand == ConfigCommand::None);
         QCOMPARE(args.daemonize, daemonize);
     }
 
@@ -65,24 +67,28 @@ private slots:
         QVERIFY(!args.early_exit);
         QVERIFY(args.command == Command::Config);
         QCOMPARE(static_cast<int>(args.configCommand), expected);
+        QVERIFY(!args.daemonize);
     }
 
     static void popup_data() {
         QTest::addColumn<QStringList>("arguments");
         QTest::addColumn<QString>("action");
+        QTest::addColumn<QString>("target");
         QTest::addColumn<QString>("monitor");
 
-        QTest::newRow("open") << QStringList{"open", "volume"} << "open" << "";
-        QTest::newRow("close") << QStringList{"close", "volume"} << "close" << "";
-        QTest::newRow("toggle") << QStringList{"toggle", "volume"} << "toggle" << "";
-        QTest::newRow("-m after") << QStringList{"open", "volume", "-m", "DP-1"} << "open" << "DP-1";
-        QTest::newRow("-m before") << QStringList{"-m", "DP-1", "open", "volume"} << "open" << "DP-1";
-        QTest::newRow("--monitor=") << QStringList{"open", "volume", "--monitor=DP-1"} << "open" << "DP-1";
+        QTest::newRow("open") << QStringList{"open", "volume"} << "open" << "volume" << "";
+        QTest::newRow("close") << QStringList{"close", "volume"} << "close" << "volume" << "";
+        QTest::newRow("toggle") << QStringList{"toggle", "volume"} << "toggle" << "volume" << "";
+        QTest::newRow("-m after") << QStringList{"open", "volume", "-m", "DP-1"} << "open" << "volume" << "DP-1";
+        QTest::newRow("-m before") << QStringList{"-m", "DP-1", "open", "volume"} << "open" << "volume" << "DP-1";
+        QTest::newRow("--monitor=") << QStringList{"open", "volume", "--monitor=DP-1"} << "open" << "volume" << "DP-1";
+        QTest::newRow("other target") << QStringList{"toggle", "network"} << "toggle" << "network" << "";
     }
 
     static void popup() {
         QFETCH(QStringList, arguments);
         QFETCH(QString, action);
+        QFETCH(QString, target);
         QFETCH(QString, monitor);
 
         const Args args = parse(arguments);
@@ -90,8 +96,10 @@ private slots:
         QVERIFY(!args.early_exit);
         QVERIFY(args.command == Command::Popup);
         QCOMPARE(args.popupAction, action);
-        QCOMPARE(args.popupTarget, QString("volume"));
+        QCOMPARE(args.popupTarget, target);
         QCOMPARE(args.monitor, monitor);
+        QVERIFY(args.configCommand == ConfigCommand::None);
+        QVERIFY(!args.daemonize);
     }
 
     static void earlyExit_data() {
@@ -103,13 +111,20 @@ private slots:
         QTest::newRow("-v") << QStringList{"-v"} << 0;
         QTest::newRow("--version") << QStringList{"--version"} << 0;
 
+        QTest::newRow("help with command") << QStringList{"config", "--help"} << 0;
+
         QTest::newRow("unknown command") << QStringList{"bogus"} << 1;
         QTest::newRow("unknown option") << QStringList{"--bogus"} << 1;
         QTest::newRow("config alone") << QStringList{"config"} << 1;
         QTest::newRow("config bogus") << QStringList{"config", "bogus"} << 1;
         QTest::newRow("open without target") << QStringList{"open"} << 1;
+        QTest::newRow("close without target") << QStringList{"close"} << 1;
+        QTest::newRow("toggle without target") << QStringList{"toggle"} << 1;
         QTest::newRow("-m without value") << QStringList{"open", "volume", "-m"} << 1;
         QTest::newRow("daemon with config") << QStringList{"-d", "config", "validate"} << 1;
+        QTest::newRow("daemon with config open") << QStringList{"config", "open", "--daemon"} << 1;
+        QTest::newRow("daemon with open") << QStringList{"-d", "open", "volume"} << 1;
+        QTest::newRow("daemon with close") << QStringList{"-d", "close", "volume"} << 1;
         QTest::newRow("daemon with popup") << QStringList{"-d", "toggle", "volume"} << 1;
     }
 

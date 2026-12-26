@@ -1,0 +1,5 @@
+# tests/.clang-tidy
+InheritParentConfig: true
+Checks: >
+    - readability-function-cognitive-complexity
+
