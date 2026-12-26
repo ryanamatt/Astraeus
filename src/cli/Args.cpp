@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QTextStream>
+#include <array>
 #include <qcommandlineoption.h>
 
 namespace astra::cli {
@@ -63,9 +64,9 @@ QString buildHelp(const QCommandLineParser &parser) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
 
     int argc = 1;
-    char name[] = "astra";
-    char *argv[] = {name, nullptr};
-    const QGuiApplication app(argc, argv);
+    auto name = std::to_array("astra");
+    std::array<char *, 2> argv = {name.data(), nullptr};
+    const QGuiApplication app(argc, argv.data());
 
     parser.setApplicationDescription(QStringLiteral("Astraeus shell\n") + kCommandsHelp);
     parser.process(arguments); // prints the help and exits
