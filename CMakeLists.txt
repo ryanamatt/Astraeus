@@ -13,7 +13,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core DBus Gui Network Qml Quick)
-find_package(KF6NetworkManagerQt)
+find_package(KF6NetworkManagerQt REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 # toml++, Use a system install if there is one, otherwise fetch it at configure time.
