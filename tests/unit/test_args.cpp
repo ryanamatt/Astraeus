@@ -121,6 +121,12 @@ private slots:
         QTest::newRow("close without target") << QStringList{"close"} << 1;
         QTest::newRow("toggle without target") << QStringList{"toggle"} << 1;
         QTest::newRow("-m without value") << QStringList{"open", "volume", "-m"} << 1;
+        QTest::newRow("run with extra") << QStringList{"run", "foo"} << 1;
+        QTest::newRow("config open with extra") << QStringList{"config", "open", "extra"} << 1;
+        QTest::newRow("config validate with extra") << QStringList{"config", "validate", "typo"} << 1;
+        QTest::newRow("open with extra") << QStringList{"open", "volume", "extra"} << 1;
+        QTest::newRow("close with extra") << QStringList{"close", "volume", "extra"} << 1;
+        QTest::newRow("toggle with extra") << QStringList{"toggle", "volume", "extra"} << 1;
         QTest::newRow("daemon with config") << QStringList{"-d", "config", "validate"} << 1;
         QTest::newRow("daemon with config open") << QStringList{"config", "open", "--daemon"} << 1;
         QTest::newRow("daemon with open") << QStringList{"-d", "open", "volume"} << 1;
