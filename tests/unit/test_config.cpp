@@ -81,6 +81,11 @@ private slots:
         QTest::newRow("position is normalized")
             << QByteArray("[bar]\nposition = '  BOTTOM '\n") << "bottom" << format << 0;
 
+        QTest::newRow("section is a string") << QByteArray("bar = 'bottom'\n") << top << format << 1;
+        QTest::newRow("section is an array of tables")
+            << QByteArray("[[bar]]\nposition = 'bottom'\n") << top << format << 1;
+        QTest::newRow("inline table") << QByteArray("bar = { position = 'bottom' }\n") << "bottom" << format << 0;
+
         QTest::newRow("unknown position") << QByteArray("[bar]\nposition = 'left'\n") << top << format << 1;
         QTest::newRow("position wrong type") << QByteArray("[bar]\nposition = 1\n") << top << format << 1;
         QTest::newRow("format wrong type") << QByteArray("[bar]\ntimeFormat = true\n") << top << format << 1;
@@ -119,6 +124,7 @@ private slots:
         QTest::newRow("set") << QByteArray("[font]\nfamily = 'Inter'\n") << "Inter" << 0;
         QTest::newRow("trimmed, case kept")
             << QByteArray("[font]\nfamily = '  JetBrains Mono '\n") << "JetBrains Mono" << 0;
+        QTest::newRow("section is a string") << QByteArray("font = 'Inter'\n") << fallback << 1;
         QTest::newRow("wrong type") << QByteArray("[font]\nfamily = 12\n") << fallback << 1;
         QTest::newRow("empty") << QByteArray("[font]\nfamily = ''\n") << fallback << 1;
         QTest::newRow("blank") << QByteArray("[font]\nfamily = '   '\n") << fallback << 1;

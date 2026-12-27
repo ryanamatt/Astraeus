@@ -28,6 +28,17 @@ position = "top"
 timeFormat = "ddd MMM d hh:mm"
 )";
 
+// A section that is present but is not a table (e.g. `font = "Inter"`) has no keys to read, so
+// readStr() stays silent about it. Warn once for the whole section here.
+void checkSection(const toml::table &table, std::string_view section, QStringList &warnings) {
+    const auto node = table[section];
+
+    if (node && !node.is_table()) {
+        warnings << QString::fromUtf8(section.data(), static_cast<qsizetype>(section.size())) +
+                        QStringLiteral(" must be a table, using defaults");
+    }
+}
+
 // Reads table[section][key] as a string into `out`.
 // A missing key leaves `out` untouched (so it keeps its default). A key of the wrong type adds a
 // warning and also leaves `out` untouched. Returns true only if a string was read.
@@ -50,6 +61,7 @@ bool readStr(const toml::table &table, std::string_view section, std::string_vie
 
 void readFontConfigs(const toml::table &table, Config::FontConfig &font, QStringList &warnings) {
     const Config::FontConfig defaults;
+    checkSection(table, "font", warnings);
 
     if (readStr(table, "font", "family", font.family, warnings)) {
         font.family = font.family.trimmed();
@@ -63,6 +75,7 @@ void readFontConfigs(const toml::table &table, Config::FontConfig &font, QString
 
 void readBarConfigs(const toml::table &table, Config::BarConfig &bar, QStringList &warnings) {
     const Config::BarConfig defaults;
+    checkSection(table, "bar", warnings);
 
     if (readStr(table, "bar", "position", bar.position, warnings)) {
         bar.position = bar.position.trimmed().toLower();
