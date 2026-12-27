@@ -17,7 +17,7 @@ namespace {
 int runConfigOpenCommand() {
     const QString editorEnv = qEnvironmentVariable("EDITOR").trimmed();
     if (editorEnv.isEmpty()) {
-        qCDebug(astra::log::lcCli) << "EDITOR not set. Can't open Config.";
+        qCWarning(astra::log::lcCli) << "EDITOR not set. Can't open Config.";
         return 1;
     }
 
