@@ -22,6 +22,8 @@ const char *kCommandsHelp = "\nCommands:\n"
                             "  close <target>    Close a popup.\n"
                             "  toggle <target>   Open the popup if closed, close it if open.";
 
+QString buildDescription() { return QStringLiteral("Astraeus shell\n") + kCommandsHelp; }
+
 void printOut(const QString &text) {
     QTextStream out(stdout);
     out << text;
@@ -43,18 +45,7 @@ QString buildHelp(const QCommandLineParser &parser) {
     QString options;
     if (start >= 0) { options = qtHelp.mid(start, end > start ? end - start : -1).trimmed(); }
 
-    return QStringLiteral("Usage: astra [options] [command]\n"
-                          "Astraeus shell\n"
-                          "\n"
-                          "Commands:\n"
-                          "  run               Start the shell (default)\n"
-                          "  config open       Open the config file in $EDITOR\n"
-                          "  config validate   Check the config file for errors\n"
-                          "  open <target>     Open a popup, e.g. volume\n"
-                          "  close <target>    Close a popup\n"
-                          "  toggle <target>   Open the popup if closed, close it if open\n"
-                          "\n") +
-           options + '\n';
+    return QStringLiteral("Usage: astra [options] [command]\n") + buildDescription() + "\n\n" + options + '\n';
 }
 
 // Qt only lists its own flags through process(), and only the ones registered by
@@ -68,7 +59,7 @@ QString buildHelp(const QCommandLineParser &parser) {
     std::array<char *, 2> argv = {name.data(), nullptr};
     const QGuiApplication app(argc, argv.data());
 
-    parser.setApplicationDescription(QStringLiteral("Astraeus shell\n") + kCommandsHelp);
+    parser.setApplicationDescription(buildDescription());
     parser.process(arguments); // prints the help and exits
     Q_UNREACHABLE();
 }
@@ -82,7 +73,7 @@ Args parseArgs(const QStringList &arguments) {
     parser.setApplicationDescription("Astraeus shell");
     const QCommandLineOption helpOption = parser.addHelpOption();
     const QCommandLineOption versionOption = parser.addVersionOption();
-    parser.addPositionalArgument("command", "Command to run. Default to \"run\".", "[run|config]");
+    parser.addPositionalArgument("command", "Command to run. Defaults to \"run\".", "[command]");
 
     const QCommandLineOption daemonOption({"d", "daemon"}, "Detach from the terminal (only valid with run).");
     parser.addOption(daemonOption);
