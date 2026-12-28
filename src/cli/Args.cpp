@@ -151,6 +151,16 @@ Args parseArgs(const QStringList &arguments) {
         args.early_exit = 1;
         return args;
     }
+
+    // "run" is one word; "config <subcommand>" and "open|close|toggle <target>" are two.
+    const qsizetype expected = args.command == Command::Run ? 1 : 2;
+    if (positionals.size() > expected) {
+        printErr("Unexpected argument: " + positionals.at(expected));
+        printErr("Try --help for usage.");
+        args.early_exit = 1;
+        return args;
+    }
+
     if (args.daemonize && args.command != Command::Run) {
         printErr("-d/--daemon can only be used with the run command");
         args.early_exit = 1;
