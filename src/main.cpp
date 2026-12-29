@@ -140,14 +140,6 @@ int main(int argc, char *argv[]) {
 
     astra::log::init();
 
-    // Lock before daemonizing, while stderr still reaches the terminal.
-    // if (args.command == astra::cli::Command::Run) {
-    //     if (!acquireInstanceLock() || (args.daemonize && !daemonize())) {
-    //         astra::log::shutdown();
-    //         return 1;
-    //     }
-    // }
-
     if ((args.command == astra::cli::Command::Run) && (!acquireInstanceLock() || (args.daemonize && !daemonize()))) {
         astra::log::shutdown();
         return 1;
