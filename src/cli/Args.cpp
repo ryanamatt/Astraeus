@@ -110,12 +110,7 @@ Args parseArgs(const QStringList &arguments) {
     const QStringList positionals = parser.positionalArguments();
 
     // No command means run.
-    if (positionals.isEmpty()) {
-        args.command = Command::Run;
-        return args;
-    }
-
-    const QString &name = positionals.first();
+    const QString name = positionals.value(0, "run");
     if (name == "run") {
         args.command = Command::Run;
     } else if (name == "config") {
@@ -157,6 +152,12 @@ Args parseArgs(const QStringList &arguments) {
     if (positionals.size() > expected) {
         printErr("Unexpected argument: " + positionals.at(expected));
         printErr("Try --help for usage.");
+        args.early_exit = 1;
+        return args;
+    }
+
+    if (parser.isSet(monitorOption) && args.command != Command::Popup) {
+        printErr("-m/--monitor can only be used with open, close or toggle");
         args.early_exit = 1;
         return args;
     }

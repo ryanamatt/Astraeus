@@ -127,6 +127,10 @@ private slots:
         QTest::newRow("open with extra") << QStringList{"open", "volume", "extra"} << 1;
         QTest::newRow("close with extra") << QStringList{"close", "volume", "extra"} << 1;
         QTest::newRow("toggle with extra") << QStringList{"toggle", "volume", "extra"} << 1;
+        QTest::newRow("monitor alone") << QStringList{"-m", "DP-1"} << 1;
+        QTest::newRow("monitor with run") << QStringList{"run", "-m", "DP-1"} << 1;
+        QTest::newRow("monitor with config open") << QStringList{"config", "open", "--monitor", "DP-1"} << 1;
+        QTest::newRow("monitor with config validate") << QStringList{"--monitor=DP-1", "config", "validate"} << 1;
         QTest::newRow("daemon with config") << QStringList{"-d", "config", "validate"} << 1;
         QTest::newRow("daemon with config open") << QStringList{"config", "open", "--daemon"} << 1;
         QTest::newRow("daemon with open") << QStringList{"-d", "open", "volume"} << 1;
