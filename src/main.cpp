@@ -2,15 +2,22 @@
 
 #include <LayerShellQt/Shell>
 #include <QCommandLineParser>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QtQml/qqmlextensionplugin.h>
+#include <cerrno>
 #include <cstdio>
+#include <cstring>
 #include <fcntl.h>
 #include <qcoreapplication.h>
 #include <qguiapplication.h>
+#include <qloggingcategory.h>
 #include <qqmlapplicationengine.h>
+#include <qtenvironmentvariables.h>
+#include <sys/file.h>
 #include <unistd.h>
 
 #include "CompositorFactory.hpp"
@@ -62,6 +69,35 @@ int runShell(std::span<char *> args) {
     return code;
 }
 
+// Makes sure only one shell runs per user. The kernel releases the lock when the process
+// exits, even after a crash, so a leftover lock file never blocks the next start.
+bool acquireInstanceLock() {
+    QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (dir.isEmpty()) { dir = QDir::tempPath(); }
+    const QString path = dir + "/astraeus-" + QString::number(getuid()) + ".lock";
+
+    // O_CLOEXEC: programs started by the shell (e.g. from the launcher) must not inherit the lock.
+    const int fd = open(QFile::encodeName(path).constData(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) {
+        qCCritical(astra::log::lcApp) << "Cannot open lock file" << path << ":" << std::strerror(errno);
+        return false;
+    }
+
+    if (flock(fd, LOCK_EX | LOCK_NB) < 0) {
+        if (errno == EWOULDBLOCK) {
+            qCCritical(astra::log::lcApp) << "Astraeus is already running, exiting";
+        } else {
+            qCCritical(astra::log::lcApp) << "Cannot lock" << path << ":" << std::strerror(errno);
+        }
+        close(fd);
+        return false;
+    }
+
+    // fd is deliberately left open: it holds the lock for the lifetime of the process,
+    // and a daemonized child inherits it across fork().
+    return true;
+}
+
 // Detach from the controlling terminal. Must run before any threads or Qt
 // objects exist, since fork() only duplicates the calling thread.
 bool daemonize() {
@@ -103,6 +139,14 @@ int main(int argc, char *argv[]) {
     if (args.daemonize && !daemonize()) { return 1; }
 
     astra::log::init();
+
+    // Lock before daemonizing, while stderr still reaches the terminal.
+    if (args.command == astra::cli::Command::Run) {
+        if (!acquireInstanceLock() || (args.daemonize && !daemonize())) {
+            astra::log::shutdown();
+            return 1;
+        }
+    }
 
     int code = 0;
     switch (args.command) {
