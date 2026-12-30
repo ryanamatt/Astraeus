@@ -148,6 +148,11 @@ add_dependencies(astra astra_version)
 # The plugin target carries the QML type registration and the embedded .qml files.
 target_link_libraries(astra PRIVATE astra_lib astra_libplugin)
 
+# Install layout. The QML module is static and embedded in the binary.
+include(GNUInstallDirs)
+install(TARGETS astra RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/astraeus)
+
 include(CTest) # defines BUILD_TESTING, ON by default
 if(BUILD_TESTING)
     add_subdirectory(tests)

@@ -76,15 +76,30 @@ cmake --build build
 
 The binary is `build/astra`. The build type defaults to `Release`.
 
+## Installing 
+
+```sh
+cmake -S . build -DCMAKE_BUILD_TYPE=Release -DCMAKE_BUILD_TYPE_PREFIX=/usr/local
+cmake --build build
+sudo cmake --install build
+```
+
+The installs `astra` to `/usr/local/bin` and the license to `/usr/local/share/licences/astraeus`. To uninstall:
+
+```sh
+sudo rm /usr/local/bin/astra
+sudo rm -r /usr/local/share/licences/astraeus
+```
+
 ## Running
 
 Run it from inside a Hyprland session:
 
 ```sh
-./build/astra
+astra
 ```
 
-Astraeus sets `QT_QPA_PLATFORM=wayland` itself if you have not set it.
+If you have not installed it, run `./build/astra` instead. Astraeus sets `QT_QPA_PLATFORM=wayland` itself if you have not set it.
 
 ## Architecture
 
