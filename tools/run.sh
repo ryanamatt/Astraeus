@@ -3,8 +3,8 @@
 # tools/run.sh - run Astraeus from the build tree
 #
 # Usage:
-#   tools/run.sh                 same as: wisp run
-#   tools/run.sh <astra args>    any wisp command or option, e.g.
+#   tools/run.sh                 same as: astra run
+#   tools/run.sh <astra args>    any astra command or option, e.g.
 
 set -euo pipefail
 
