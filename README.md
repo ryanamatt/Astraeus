@@ -130,3 +130,7 @@ If something is not working, run with `ASTRA_LOG_LEVEL=debug` first.
 Issues and ideas are welcome, but since the project is changing quickly, please open an
 issue to discuss larger changes before sending a pull request.
 
+## License
+
+MIT
+
