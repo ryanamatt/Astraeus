@@ -16,17 +16,30 @@ LayerShellQt.
 
 ## Requirements
 
-- Arch Linux with Hyprland
+- Arch Linux with Hyprland 0.57 or newer.
+
+Build Dependencies:
+
 - A C++20 compiler and CMake 3.23 or newer
-- Qt 6.5 or newer (Core, Gui, Network, Qml, Quick)
+- Qt 6.5 or newer (Core, DBus, Gui, Network, Qml, Quick)
 - LayerShellQt
+- NetworkManagerQt (KDE Frameworks 6)
 - Git (the version string is generated from the repository at build time)
 - [toml++](https://github.com/marzer/tomlplusplus) 3.5.1 or newer (optional, see below)
+
+Runtime dependencies:
+
+- WirePlumber (`wpctl`) and `libpulse` (`pactl`) for volume control.
+- NetworkManager for network status
+- Breeze Icons for the icon theme
 
 On Arch:
 
 ```sh
-sudo pacman -S --needed base-devel cmake git qt6-base qt6-declarative qt6-wayland layer-shell-qt
+# build
+sudo pacman -S --needed base-devel cmake git qt6-base qt6-declarative layer-shell-qt 
+# runtime
+sudo pacman -S --needed qt6-wayland wireplumber libpulse networkmanager breeze-icons
 # optional, otherwise it is downloaded at configure time
 sudo pacman -S --needed tomlplusplus
 ```
@@ -34,6 +47,25 @@ sudo pacman -S --needed tomlplusplus
 CMake uses a system install of toml++ if it finds one. If not, it fetches it
 automatically at configure time, so there is nothing to vendor and the first configure
 needs network access.
+
+Astraeus is its own notification daemon, so stop dunst, mako or swaync if you run one.
+
+### Brightness permissions
+ 
+Changing screen or keyboard brightness writes to sysfs, which needs write access. Without
+it the change does not apply and a warning is logged. To grant access to the `video`
+group, create `/etc/udev/rules.d/90-astraeus-backlight.rules`:
+ 
+```
+ACTION=="add", SUBSYSTEM=="backlight", RUN+="/usr/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/usr/bin/chmod g+w /sys/class/backlight/%k/brightness"
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*kbd_backlight", RUN+="/usr/bin/chgrp video /sys/class/leds/%k/brightness", RUN+="/usr/bin/chmod g+w /sys/class/leds/%k/brightness"
+```
+ 
+Then add yourself to the group and reboot:
+ 
+```sh
+sudo usermod -aG video "$USER"
+```
 
 ## Building
 
@@ -82,3 +114,4 @@ If something is not working, run with `ASTRA_LOG_LEVEL=debug` first.
 
 Issues and ideas are welcome, but since the project is changing quickly, please open an
 issue to discuss larger changes before sending a pull request.
+
