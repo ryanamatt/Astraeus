@@ -6,6 +6,18 @@ Astraeus is a desktop shell for Wayland, written in C++20 with Qt 6 and QML.
 > breaking changes (including to the config format) without notice. It is not ready
 > to be your daily driver yet.
 
+## Screenshots
+
+### Bar
+
+![The Astraeus bar](docs/images/bar.png)
+
+### App launcher
+
+<p align="center">
+  <img src="docs/images/launcher.png" alt="The Astraeus app launcher" width="520">
+</p>
+
 ## Support
 
 Astraeus currently targets **Arch Linux** running **Hyprland** only. Other
@@ -79,7 +91,7 @@ The binary is `build/astra`. The build type defaults to `Release`.
 ## Installing 
 
 ```sh
-cmake -S . build -DCMAKE_BUILD_TYPE=Release -DCMAKE_BUILD_TYPE_PREFIX=/usr/local
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_BUILD_TYPE_PREFIX=/usr/local
 cmake --build build
 sudo cmake --install build
 ```
