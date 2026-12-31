@@ -23,7 +23,7 @@ if(NOT tomlplusplus_FOUND)
     FetchContent_Declare(
         tomlplusplus
         GIT_REPOSITORY https://github.com/marzer/tomlplusplus.git
-        GIT_TAG        v3.5.1
+        GIT_TAG        v3.5.3
         GIT_SHALLOW    TRUE
     )
     FetchContent_MakeAvailable(tomlplusplus)
