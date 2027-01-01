@@ -18,6 +18,22 @@ Astraeus is a desktop shell for Wayland, written in C++20 with Qt 6 and QML.
   <img src="docs/images/launcher.png" alt="The Astraeus app launcher" width="520">
 </p>
 
+## Design Philosophy
+
+Astraeus sits on top of your window manager; it does not replace it. Your compositor
+keeps doing what it is good at (managing windows, workspaces and keybinds), and
+Astraeus adds the desktop pieces around it: a bar, an app launcher and notifications.
+ 
+- **Your keybinds stay in your compositor config.** Astraeus does not ask you to learn a
+  second keybinding system. Popups and the launcher are controlled with plain commands
+  such as `astra toggle appLauncher`, which you can bind to any key.
+- **Mouse and keyboard both work.** Hover over a bar widget to open its popup, or open it
+  from a keybind and drive it with the keyboard.
+- **Compositor code is kept separate.** Only Hyprland is supported today, but everything
+  specific to it lives in its own backend, leaving room for others.
+
+See [Getting Started](docs/getting-started.md) to set up autostart and keybinds.
+
 ## Support
 
 Astraeus currently targets **Arch Linux** running **Hyprland** only. Other
