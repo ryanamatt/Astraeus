@@ -1,6 +1,8 @@
 # Astraeus Changelog
 
-## 0.1.0: First Light - 2027-01-01
+## 0.1.0
+
+0.1.0: First Light - 2027-01-01
 
 First tagged release. Astraeus is still a work in progress: expect rough edges and
 breaking changes, including to the config format.
